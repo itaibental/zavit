@@ -80,7 +80,7 @@ const planks=(g,w)=>{for(let i=0;i<8;i++){const x=i*w/8,off=rnd()*w;for(let y=-o
 const noise=(base,a="1c")=>(g,w)=>{g.fillStyle=base;g.fillRect(0,0,w,w);for(let i=0;i<9000;i++){g.fillStyle=rnd()<.5?'#0000001c':'#ffffff18';g.fillRect(rnd()*w,rnd()*w,2+rnd()*3,2+rnd()*3)}};
 const floorIn=std(0xffffff,.55,{map:canvasTex(1024,planks,40,40)}),floorOut=std(0xffffff,.95,{map:canvasTex(512,noise('#77736a'),60,60)});
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(120,120),floorIn);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-const plaster=std(0xd8d2c6,.9,{map:canvasTex(256,(g,w)=>{g.fillStyle='#ebe7de';g.fillRect(0,0,w,w);for(let i=0;i<2500;i++){g.fillStyle=rnd()<.5?'#0000000a':'#ffffff0c';g.fillRect(rnd()*w,rnd()*w,2,2)}},1,1)}),wood=std(0xffffff,.45,{map:canvasTex(512,planks,1,1)}),black=std(0x151515,.45,{metalness:.5});
+const doorMat=std(0x7a5236,.55);const plaster=std(0xd8d2c6,.9,{map:canvasTex(256,(g,w)=>{g.fillStyle='#ebe7de';g.fillRect(0,0,w,w);for(let i=0;i<2500;i++){g.fillStyle=rnd()<.5?'#0000000a':'#ffffff0c';g.fillRect(rnd()*w,rnd()*w,2,2)}},1,1)}),wood=std(0xffffff,.45,{map:canvasTex(512,planks,1,1)}),black=std(0x151515,.45,{metalness:.5});
 function mesh(geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;return m}
 const Box=(a,b,c)=>new THREE.BoxGeometry(a,b,c),Cyl=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,20);
 function stand(g,h){g.add(mesh(Cyl(.02,.025,h),black,0,h/2));for(let i=0;i<3;i++){const a=i*Math.PI*2/3,l=mesh(Cyl(.015,.015,.7),black,Math.cos(a)*.22,.24,Math.sin(a)*.22);l.rotation.set(Math.sin(a)*-.75,0,Math.cos(a)*.75);g.add(l)}}
@@ -136,9 +136,17 @@ let actionAt,types={};
 const nodes=new Map(),walls=new THREE.Group();scene.add(walls);let wallKey='';
 function sync(S,cam,time,poseAt){
   const key=JSON.stringify(S.walls);
-  if(key!==wallKey){wallKey=key;walls.children.forEach(m=>m.geometry.dispose());walls.clear();
+  if(key!==wallKey){wallKey=key;walls.traverse(m=>m.geometry?.dispose());walls.clear();
     for(const l of S.walls){const dx=l.x2-l.x1,dy=l.y2-l.y1,L=Math.hypot(dx,dy),a=-Math.atan2(dy,dx);
-      for(const[hh,t,y,mat]of[[2.8,.12,1.4,plaster],[.1,.15,.05,wood]]){const m=mesh(Box(L+.12,hh,t),mat,(l.x1+l.x2)/2,y,(l.y1+l.y2)/2);m.rotation.y=a;walls.add(m)}}}
+      /* pieces are built in the wall's own frame: x runs along it from its first end */
+      const g=new THREE.Group();g.position.set(l.x1,0,l.y1);g.rotation.y=a;walls.add(g);
+      const piece=(from,to,y0,y1,t,mat)=>{if(to-from>.005)g.add(mesh(Box(to-from,y1-y0,t),mat,(from+to)/2,(y0+y1)/2,0))};
+      const solid=(from,to)=>{piece(from,to,0,2.8,.12,plaster);piece(from,to,0,.1,.15,wood)};
+      let at=-.06;for(const d of[...(l.doors||[])].sort((p,q)=>p.u-q.u)){const from=d.u*L-d.w/2,to=from+d.w;solid(at,from);at=Math.max(at,to);
+        piece(from,to,2.1,2.8,.12,plaster);for(const x of[from,to])g.add(mesh(Box(.07,2.14,.16),wood,x,1.07,0));piece(from-.035,to+.035,2.1,2.17,.16,wood);
+        const leaf=new THREE.Group();leaf.position.set(from+.035,0,0);leaf.rotation.y=-d.open*Math.PI/180*(d.flip?-1:1);const w=d.w-.07;
+        leaf.add(mesh(Box(w,2.08,.045),doorMat,w/2,1.04,0));for(const z of[-.05,.05])leaf.add(mesh(Box(.11,.025,.03),black,w-.11,1.02,z));g.add(leaf)}
+      solid(at,L+.06)}}
   floor.material=S.walls.length?floorIn:floorOut;
   const seen=new Set();let actors=0,spots=0;
   for(const o of S.items){seen.add(o.id);const i=o.type==='actor'?actors++:0;

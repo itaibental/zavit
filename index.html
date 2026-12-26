@@ -58,7 +58,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
     <div class="bar" style="margin-bottom:8px"><label for="title"><b>שם הסצנה</b></label><input id="title" style="flex:1;min-width:140px"><button id="planPng">צלם תוכנית (PNG)</button><span id="dims" class="num"></span></div>
     <div class="bar" id="tools"></div>
     <canvas id="plan" aria-label="תוכנית רצפה"></canvas>
-    <p class="hint">גרירה מזיזה. העיגול הצהוב מסובב. גרירת רקע מזיזה את המפה, גלגלת מקרבת. Delete מוחק, Ctrl+D משכפל, רווח מנגן.</p>
+    <p class="hint">גרירה מזיזה. העיגול הצהוב מסובב. קיר: גוררים אותו להזזה, או את הנקודות בקצוות לשינוי צורה (Alt מנתק מהקירות הסמוכים). גרירת רקע מזיזה את המפה, גלגלת מקרבת. Delete מוחק, Ctrl+D משכפל, רווח מנגן.</p>
     <div id="checks" role="status"></div>
   </section>
   <div class="col">
@@ -94,6 +94,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
     <label for="bW">רוחב הסט (מ׳)<input id="bW" type="number" min="1" max="50" step="0.01" value="6" required></label>
     <label for="bH">אורך הסט (מ׳)<input id="bH" type="number" min="1" max="50" step="0.01" value="4" required></label>
   </div>
+  <p><label for="bShape">צורת החדר</label> <select id="bShape"><option value="rect">מלבן (4 קירות)</option><option value="l">צורת L (6 קירות)</option><option value="u">צורת U (8 קירות)</option><option value="hex">משושה</option><option value="oct">מתומן</option></select></p>
   <p><label><input type="checkbox" id="bWalls" checked> להוסיף קירות סביב הסט</label></p>
   <p class="hint">הסצנה הנוכחית תוחלף. אפשר להחזיר אותה עם "בטל".</p>
   <div class="bar"><button value="ok" class="on">צור לוח</button><button value="no" formnovalidate>ביטול</button></div>
@@ -111,7 +112,7 @@ table:{n:'שולחן',c:'#9a7248',w:1.4,d:.8,h:.75},chair:{n:'כיסא',c:'#7b6a
 bed:{n:'מיטה',c:'#a7b4c9',w:2.1,d:1.6,h:1,g:'ריהוט',label:1},fridge:{n:'מקרר',c:'#aab4ba',w:.7,d:.72,h:1.8,g:'ריהוט',label:1},desk:{n:'שולחן כתיבה',c:'#8a6a48',w:.7,d:1.4,h:.75,g:'ריהוט'},shelf:{n:'כוננית',c:'#6f5137',w:.35,d:1,h:1.85,g:'ריהוט'},rug:{n:'שטיח',c:'#a9574a',w:2.4,d:1.7,h:.015,g:'ריהוט'},
 tv:{n:'טלוויזיה',c:'#30343c',w:.35,d:1.25,h:1.2,g:'אלקטרוניקה',label:1},radio:{n:'רדיו',c:'#b0793f',w:.14,d:.38,h:.34,g:'אלקטרוניקה',small:1,label:1},laptop:{n:'מחשב נייד',c:'#77808a',w:.26,d:.36,h:.24,g:'אלקטרוניקה',small:1},phone:{n:'טלפון',c:'#222831',w:.16,d:.08,h:.02,g:'אלקטרוניקה',small:1},
 lamp:{n:'מנורה',c:'#e8c46a',w:.45,d:.45,h:1.6,g:'פרופס',small:1},cup:{n:'כוס',c:'#d9dee2',w:.09,d:.09,h:.11,g:'פרופס',small:1},bottle:{n:'בקבוק',c:'#3f7f5a',w:.08,d:.08,h:.3,g:'פרופס',small:1},books:{n:'ערמת ספרים',c:'#7a3e48',w:.22,d:.3,h:.18,g:'פרופס',small:1},vase:{n:'עציץ',c:'#5e8a4c',w:.3,d:.3,h:.5,g:'פרופס',small:1},box:{n:'ארגז',c:'#b08d5b',w:.5,d:.5,h:.45,g:'פרופס',small:1},suitcase:{n:'מזוודה',c:'#465a78',w:.22,d:.48,h:.68,g:'פרופס',small:1},ball:{n:'כדור',c:'#d6603a',w:.24,d:.24,h:.24,g:'פרופס',small:1}};
-const TOOLS=[['select','בחירה'],['wall','קיר'],['measure','מדידה'],...Object.entries(TYPES).filter(([k,v])=>!v.g).flatMap(([k,v])=>k==='actor'?[[k,'+ '+v.n],['child','+ ילד/ה']]:[[k,'+ '+v.n]])];
+const TOOLS=[['select','בחירה'],['wall','קיר'],['door','+ דלת'],['measure','מדידה'],...Object.entries(TYPES).filter(([k,v])=>!v.g).flatMap(([k,v])=>k==='actor'?[[k,'+ '+v.n],['child','+ ילד/ה']]:[[k,'+ '+v.n]])];
 let S,sel=null,tool='select',t=0,playing=false,V={s:55,x:0,y:0},draft=null,hist=[],future=[],recording=false;
 const uid=()=>Math.random().toString(36).slice(2,8);
 function item(type,x,y,r=0,extra={}){const n=S.items.filter(i=>i.type===type).length+1;
@@ -143,7 +144,7 @@ const snap=()=>JSON.stringify(S);
 function commit(prev){if(prev!==snap()){hist.push(prev);if(hist.length>80)hist.shift();future=[];persist()}}
 function change(fn){const p=snap();fn();commit(p);refresh()}
 function persist(){try{localStorage.setItem(KEY,snap())}catch(e){}}
-function valid(o){const num=Number.isFinite;return o&&(!o.size||num(o.size.w)&&num(o.size.h))&&Array.isArray(o.items)&&Array.isArray(o.walls)&&Array.isArray(o.shots)&&num(o.len)&&o.items.every(i=>TYPES[i.type]&&(!i.acts||Array.isArray(i.acts)&&i.acts.every(k=>Number.isFinite(k.t)))&&num(i.x)&&num(i.y)&&num(i.r)&&Array.isArray(i.kf))&&o.shots.every(s=>String(s.img).startsWith('data:image/'))}
+function valid(o){const num=Number.isFinite;return o&&(!o.size||num(o.size.w)&&num(o.size.h))&&Array.isArray(o.items)&&Array.isArray(o.walls)&&Array.isArray(o.shots)&&num(o.len)&&o.walls.every(w=>[w.x1,w.y1,w.x2,w.y2].every(num)&&(!w.doors||Array.isArray(w.doors)&&w.doors.every(d=>num(d.u)&&num(d.w)&&num(d.open))))&&o.items.every(i=>TYPES[i.type]&&(!i.acts||Array.isArray(i.acts)&&i.acts.every(k=>Number.isFinite(k.t)))&&num(i.x)&&num(i.y)&&num(i.r)&&Array.isArray(i.kf))&&o.shots.every(s=>String(s.img).startsWith('data:image/'))}
 function pose(o,time=t){const k=o.kf;if(!k.length)return o;if(time<=k[0].t)return k[0];
   for(let i=1;i<k.length;i++)if(time<=k[i].t){const a=k[i-1],b=k[i],u=(time-a.t)/(b.t-a.t||1),e=u*u*(3-2*u);let dr=((b.r-a.r)%TAU+TAU*1.5)%TAU-Math.PI;return{x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e,r:a.r+dr*e}}
   return k[k.length-1]}
@@ -177,7 +178,7 @@ function drawPlan(){const d=size(pc),w=pc.clientWidth,h=pc.clientHeight,ink=css(
   for(let x=Math.floor(x0);x<=x1;x++)line(px,toS(x,y0),toS(x,y1),grid,1);
   for(let y=Math.floor(y0);y<=y1;y++)line(px,toS(x0,y),toS(x1,y),grid,1);
   if(S.size&&!S.walls.length){const a=toS(-S.size.w/2,-S.size.h/2);px.setLineDash([6,5]);px.strokeStyle=ink;px.lineWidth=1.5;px.strokeRect(a[0],a[1],S.size.w*V.s,S.size.h*V.s);px.setLineDash([])}
-  for(const l of S.walls)line(px,toS(l.x1,l.y1),toS(l.x2,l.y2),ink,Math.max(4,V.s*.12));
+  drawWalls(ink);
   const ac=S.items.filter(i=>i.type==='actor');
   if(ac.length>1){const a=pose(ac[0]),b=pose(ac[1]),dx=b.x-a.x,dy=b.y-a.y;line(px,toS(a.x-dx*3,a.y-dy*3),toS(b.x+dx*3,b.y+dy*3),'#c98a00',1.5,[8,6])}
   for(const o of [...S.items].sort((a,b)=>(a.type!=='rug')-(b.type!=='rug')||!!TYPES[a.type].small-!!TYPES[b.type].small)){const p=pose(o),T=TYPES[o.type],[sx,sy]=toS(p.x,p.y),W=(o.w||T.w)*V.s,D=(o.d||T.d)*V.s;
@@ -218,6 +219,52 @@ function planImage(maxW){const keep=[sel,cursor,draft,{...V}];sel=cursor=draft=n
   const g=c.getContext('2d');g.fillStyle=css('--panel');g.fillRect(0,0,c.width,c.height);g.drawImage(pc,0,head,c.width,c.height-head);
   const b=bounds();text(g,S.title+(b&&(S.walls.length||S.size)?` · ${metric(b.w)} × ${metric(b.h)}`:''),c.width/2,head*.68,css('--ink'),`700 ${Math.round(head*.45)}px Assistant,Arial`);
   [sel,cursor,draft,V]=keep;drawPlan();return c}
+const snap5=v=>Math.round(v*20)/20;
+const wallLen=w=>Math.hypot(w.x2-w.x1,w.y2-w.y1);
+const along=(w,u)=>[w.x1+(w.x2-w.x1)*u,w.y1+(w.y2-w.y1)*u];
+const wallById=id=>S.walls.find(w=>w.id===id);
+function doorById(id){for(const w of S.walls){const d=(w.doors||[]).find(d=>d.id===id);if(d)return{w,d}}}
+/* nearest point of any wall to a plan position */
+function nearWall(x,y){let best=null;for(const w of S.walls){const dx=w.x2-w.x1,dy=w.y2-w.y1,L2=dx*dx+dy*dy;if(!L2)continue;const u=Math.max(0,Math.min(1,((x-w.x1)*dx+(y-w.y1)*dy)/L2)),[qx,qy]=along(w,u),dist=Math.hypot(x-qx,y-qy);if(!best||dist<best.dist)best={w,u,dist}}return best}
+const doorPos=(w,u,width)=>{const half=Math.min(.5,width/2/wallLen(w));return Math.max(half,Math.min(1-half,u))};
+/* snap to an existing corner, else to the 5 cm grid, and straighten nearly straight walls */
+function corner(x,y,from,free){for(const w of S.walls)for(const[a,b]of[[w.x1,w.y1],[w.x2,w.y2]])if(Math.hypot(a-x,b-y)*V.s<12)return[a,b];
+  if(free)return[x,y];x=snap5(x);y=snap5(y);if(from){if(Math.abs(x-from[0])<Math.abs(y-from[1])*.12)x=from[0];if(Math.abs(y-from[1])<Math.abs(x-from[0])*.12)y=from[1]}return[x,y]}
+function drawWalls(ink){const th=Math.max(4,V.s*.12);
+  for(const w of S.walls){const on=sel===w.id,col=on?'#c98a00':ink,L=wallLen(w),ds=[...(w.doors||[])].sort((a,b)=>a.u-b.u);let from=0;
+    for(const d of ds){const a=d.u-d.w/2/L,b=d.u+d.w/2/L;if(a>from)line(px,toS(...along(w,from)),toS(...along(w,a)),col,th);from=Math.max(from,b)}
+    if(from<1)line(px,toS(...along(w,from)),toS(...along(w,1)),col,th);
+    for(const d of ds){const ang=Math.atan2(w.y2-w.y1,w.x2-w.x1),hinge=toS(...along(w,d.u-d.w/2/L)),r=d.w*V.s,open=d.open*Math.PI/180*(d.flip?-1:1),dc=sel===d.id?'#c98a00':ink;
+      line(px,hinge,[hinge[0]+Math.cos(ang+open)*r,hinge[1]+Math.sin(ang+open)*r],dc,3);
+      px.beginPath();px.arc(...hinge,r,ang,ang+open,open<0);px.strokeStyle=dc;px.lineWidth=1;px.setLineDash([3,3]);px.stroke();px.setLineDash([])}
+    if(on){for(const p of[toS(w.x1,w.y1),toS(w.x2,w.y2)]){px.beginPath();px.arc(...p,7,0,TAU);px.fillStyle='#f2b705';px.fill();px.strokeStyle=ink;px.lineWidth=1.5;px.stroke()}
+      const m=toS(...along(w,.5));text(px,metric(L),m[0],m[1]-th/2-6,ink,'700 13px Assistant')}}}
+/* all wall ends that sit on a given point, so joined walls stay joined */
+function ends(x,y,only){const out=[];for(const w of only?[only]:S.walls)for(const k of[1,2])if(Math.hypot(w['x'+k]-x,w['y'+k]-y)<.01)out.push({w,k,x:w['x'+k],y:w['y'+k]});return out}
+function moveEnds(list,dx,dy){for(const e of list){e.w['x'+e.k]=e.x+dx;e.w['y'+e.k]=e.y+dy}}
+function splitWall(w){const[mx,my]=along(w,.5),L=wallLen(w),b={id:uid(),x1:mx,y1:my,x2:w.x2,y2:w.y2,doors:[]},keep=[];
+  for(const d of w.doors||[]){const half=d.u<.5;d.u=half?d.u*2:(d.u-.5)*2;(half?keep:b.doors).push(d)}
+  w.x2=mx;w.y2=my;w.doors=keep;for(const x of[w,b])for(const d of x.doors){d.w=Math.min(d.w,L/2);d.u=doorPos(x,d.u,d.w)}
+  S.walls.splice(S.walls.indexOf(w)+1,0,b)}
+function roomPoints(shape,w,h){const x=w/2,y=h/2;
+  if(shape==='l')return[[-x,-y],[x,-y],[x,0],[0,0],[0,y],[-x,y]];
+  if(shape==='u')return[[-x,-y],[-x/3,-y],[-x/3,0],[x/3,0],[x/3,-y],[x,-y],[x,y],[-x,y]];
+  if(shape==='hex')return[[-x/2,-y],[x/2,-y],[x,0],[x/2,y],[-x/2,y],[-x,0]];
+  if(shape==='oct')return[[-x*.42,-y],[x*.42,-y],[x,-y*.42],[x,y*.42],[x*.42,y],[-x*.42,y],[-x,y*.42],[-x,-y*.42]];
+  return[[-x,-y],[x,-y],[x,y],[-x,y]]}
+function wallPanel(){const w=wallById(sel),hit=doorById(sel);
+  const button=(txt,fn)=>{const b=document.createElement('button');b.textContent=txt;b.onclick=fn;$('props').append(b)};
+  if(w){$('selName').textContent='קיר';$('props').replaceChildren();
+    field('אורך הקיר (מ׳)',+wallLen(w).toFixed(2),{type:'number',step:.05,min:.2,max:50},v=>{const k=v/wallLen(w),far=ends(w.x2,w.y2);moveEnds(far,(w.x2-w.x1)*(k-1),(w.y2-w.y1)*(k-1))});
+    button('פצל לשני קירות (פינה חדשה)',()=>change(()=>splitWall(w)));
+    button('הוסף דלת',()=>change(()=>{const d={id:uid(),u:.5,w:Math.min(.9,wallLen(w)*.8),open:60};(w.doors||=[]).push(d);sel=d.id}));
+    button('מחק קיר',del)}
+  if(hit){const{w,d}=hit;$('selName').textContent='דלת';$('props').replaceChildren();
+    field('רוחב (מ׳)',d.w,{type:'number',step:.05,min:.5,max:3},v=>{d.w=Math.min(v,wallLen(w));d.u=doorPos(w,d.u,d.w)});
+    field('פתיחה (°)',d.open,{type:'number',step:5,min:0,max:150},v=>d.open=v);
+    button(d.open?'סגור דלת':'פתח דלת',()=>change(()=>d.open=d.open?0:90));
+    button('הפוך כיוון פתיחה',()=>change(()=>d.flip=!d.flip));
+    button('מחק דלת',del)}}
 function handle(o){const p=pose(o),[x,y]=toS(p.x,p.y),R=Math.max((o.w||TYPES[o.type].w)*V.s/2+18,30);return[x+Math.cos(p.r)*R,y+Math.sin(p.r)*R]}
 /* viewfinder: small perspective renderer */
 const vc=$('view');
@@ -283,6 +330,7 @@ function actionPanel(o){const now=Math.round(t*10)/10,acts=o.acts||[],cur=action
 function dollyField(o){const a=o.kf[0],b=o.kf[o.kf.length-1],now=o.kf.length>1?+((b.x-a.x)*Math.cos(a.r)+(b.y-a.y)*Math.sin(a.r)).toFixed(2):0;
   field('תנועת דולי קדימה (מ׳)',now,{type:'number',step:.1,min:-20,max:20},v=>{const s=o.kf[0]||{x:o.x,y:o.y,r:o.r};o.x=s.x;o.y=s.y;o.r=s.r;o.kf=v?[{t:0,x:s.x,y:s.y,r:s.r},{t:S.len,x:s.x+Math.cos(s.r)*v,y:s.y+Math.sin(s.r)*v,r:s.r}]:[]})}
 function refresh(){
+  S.walls.forEach(w=>{w.id||=uid();w.doors||=[]});
   const cs=cams(),cur=$('cam').value;$('cam').replaceChildren(...cs.map(c=>new Option(c.name,c.id)));if(cs.some(c=>c.id===cur))$('cam').value=cur;
   $('title').value=S.title;const rc=activeCam();$('rig').disabled=!rc;$('rig').value=rc?rc.rig||'tripod':'tripod';$('len').value=S.len;$('time').max=S.len;$('time').value=t;$('aspect').value=S.aspect;$('tod').value=S.tod;
   const o=byId(sel);$('props').replaceChildren();$('selName').textContent=o?o.name:'פרטים';
@@ -296,6 +344,7 @@ function refresh(){
       actionPanel(o)}
     for(const[txt,fn]of[['שכפל',dup],['מחק',del]]){const b=document.createElement('button');b.textContent=txt;b.onclick=fn;$('props').append(b)}}
   else $('props').textContent='בחרו פריט בתוכנית כדי לערוך אותו.';
+  if(!o)wallPanel();
   $('keys').replaceChildren(...(o?o.kf:[]).map(k=>{const i=document.createElement('i');i.style.left=(k.t/S.len*100)+'%';return i}));
   renderShots();draw()}
 function renderShots(){$('shots').replaceChildren(...S.shots.map((s,n)=>{const d=document.createElement('div');d.className='shot';
@@ -308,9 +357,9 @@ function renderShots(){$('shots').replaceChildren(...S.shots.map((s,n)=>{const d
   d.append(h,im,...extra,ta,bar);return d}));
   if(!S.shots.length)$('shots').textContent='עוד אין שוטים. כוונו מצלמה ולחצו "צלם פריים".'}
 /* actions */
-function del(){if(byId(sel))change(()=>{S.items=S.items.filter(i=>i.id!==sel);sel=null})}
+function del(){if(byId(sel)||wallById(sel)||doorById(sel))change(()=>{S.items=S.items.filter(i=>i.id!==sel);S.walls=S.walls.filter(w=>w.id!==sel);S.walls.forEach(w=>{if(w.doors)w.doors=w.doors.filter(d=>d.id!==sel)});sel=null})}
 function dup(){const o=byId(sel);if(o)change(()=>{const c=JSON.parse(JSON.stringify(o));c.id=uid();c.name+=' (עותק)';c.x+=.6;c.y+=.6;c.kf.forEach(k=>{k.x+=.6;k.y+=.6});S.items.push(c);sel=c.id})}
-function setTool(k){tool=k;draft=null;const ps=$('propTool');if(ps&&!TYPES[k]?.g)ps.value='';[...$('tools').children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));draw()}
+function setTool(k){tool=k;draft=null;if(k==='wall')say('גררו קיר, או לחצו נקודה אחר נקודה. Esc לסיום');if(k==='door')say('לחצו על קיר כדי להוסיף דלת');const ps=$('propTool');if(ps&&!TYPES[k]?.g)ps.value='';[...$('tools').children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));draw()}
 for(const[k,n]of TOOLS){const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.onclick=()=>setTool(k);$('tools').append(b)}
 {const s=document.createElement('select');s.id='propTool';s.setAttribute('aria-label','הוספת אביזר');s.append(new Option('+ אביזר…',''));
   for(const g of['ריהוט','אלקטרוניקה','פרופס']){const og=document.createElement('optgroup');og.label=g;for(const[k,v]of Object.entries(TYPES))if(v.g===g)og.append(new Option(v.n,k));s.append(og)}
@@ -320,18 +369,29 @@ function surfaceAt(o){let top=0;for(const s of S.items){if(s===o||!['table','des
 let drag=null;
 const at=e=>{const r=e.currentTarget.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 pc.onpointerdown=e=>{pc.setPointerCapture(e.pointerId);const[sx,sy]=at(e),[x,y]=toW(sx,sy),prev=snap();
-  if(tool==='wall'||tool==='measure'){draft={x1:x,y1:y,x2:x,y2:y};drag={m:tool,prev};return}
+  if(tool==='measure'){draft={x1:x,y1:y,x2:x,y2:y};drag={m:tool,prev};return}
+  if(tool==='wall'){if(!draft){const[a,b]=corner(x,y,null,e.shiftKey);draft={x1:a,y1:b,x2:a,y2:b}}else[draft.x2,draft.y2]=corner(x,y,[draft.x1,draft.y1],e.shiftKey);drag={m:'wall',prev};draw();return}
+  if(tool==='door'){const n=nearWall(x,y);if(!n||n.dist*V.s>18){say('לחצו על קיר');return}const width=Math.min(.9,wallLen(n.w)*.8),d={id:uid(),u:doorPos(n.w,n.u,width),w:width,open:60};(n.w.doors||=[]).push(d);sel=d.id;commit(prev);setTool('select');refresh();return}
   if(tool!=='select'){const kids=S.items.filter(i=>/^c/.test(i.model||'')).length,o=tool==='child'?item('actor',x,y,0,{model:'c'+(kids%4+1),h:1.25,name:'ילד/ה '+(kids+1)}):item(tool,x,y,tool==='camera'?-Math.PI/2:0);sel=o.id;if(TYPES[o.type].small)o.elev=surfaceAt(o);commit(prev);setTool('select');if(o.type==='camera'){refresh();$('cam').value=o.id}refresh();return}
+  const sw=wallById(sel);if(sw)for(const k of[1,2]){const q=toS(sw['x'+k],sw['y'+k]);if(Math.hypot(sx-q[0],sy-q[1])<13){drag={m:'end',list:e.altKey?ends(sw['x'+k],sw['y'+k],sw):ends(sw['x'+k],sw['y'+k]),x:sw['x'+k],y:sw['y'+k],prev};return}}
   const s=byId(sel);if(s){const q=handle(s);if(Math.hypot(sx-q[0],sy-q[1])<14){drag={m:'rot',o:s,prev};return}}
   const hit=[...S.items].reverse().find(o=>{const p=pose(o),T=TYPES[o.type],c=Math.cos(p.r),n=Math.sin(p.r),dx=x-p.x,dy=y-p.y;return Math.abs(dx*c+dy*n)<=Math.max((o.w||T.w)/2,12/V.s)&&Math.abs(-dx*n+dy*c)<=Math.max((o.d||T.d)/2,12/V.s)});
+  if(!hit){const n=nearWall(x,y);if(n&&n.dist*V.s<=Math.max(10,V.s*.08)){
+      const d=(n.w.doors||[]).find(d=>Math.abs(n.u-d.u)*wallLen(n.w)<=d.w/2);
+      if(d){sel=d.id;drag={m:'door',d,prev}}else{sel=n.w.id;const only=e.altKey?n.w:null;drag={m:'seg',list:[...ends(n.w.x1,n.w.y1,only),...ends(n.w.x2,n.w.y2,only)],x,y,prev}}
+      refresh();return}}
   sel=hit?hit.id:null;if(hit){const p=pose(hit);drag={m:'move',o:hit,dx:p.x-x,dy:p.y-y,prev};if(hit.type==='camera')$('cam').value=hit.id}else drag={m:'pan',sx,sy,vx:V.x,vy:V.y,prev};refresh()};
 pc.onpointerleave=()=>{cursor=null;draw()};
-pc.onpointermove=e=>{const[sx,sy]=at(e),[x,y]=toW(sx,sy);cursor=[x,y];if(!drag){drawPlan();return}
+pc.onpointermove=e=>{const[sx,sy]=at(e),[x,y]=toW(sx,sy);cursor=[x,y];if(!drag){if(tool==='wall'&&draft)[draft.x2,draft.y2]=corner(x,y,[draft.x1,draft.y1],e.shiftKey);drawPlan();return}
+  if(drag.m==='wall'){[draft.x2,draft.y2]=corner(x,y,[draft.x1,draft.y1],e.shiftKey);draw();return}
+  if(drag.m==='seg'){moveEnds(drag.list,snap5(x-drag.x),snap5(y-drag.y));draw();return}
+  if(drag.m==='end'){const[a,b]=e.shiftKey?[x,y]:[snap5(x),snap5(y)];moveEnds(drag.list,a-drag.x,b-drag.y);draw();return}
+  if(drag.m==='door'){const n=nearWall(x,y);if(n){const from=doorById(drag.d.id);if(from.w!==n.w){from.w.doors=from.w.doors.filter(k=>k!==drag.d);(n.w.doors||=[]).push(drag.d)}drag.d.w=Math.min(drag.d.w,wallLen(n.w));drag.d.u=doorPos(n.w,n.u,drag.d.w)}draw();return}
   if(drag.m==='pan'){V.x=drag.vx-(sx-drag.sx)/V.s;V.y=drag.vy-(sy-drag.sy)/V.s}
   else if(drag.m==='move')setPose(drag.o,{x:x+drag.dx,y:y+drag.dy});
   else if(drag.m==='rot'){const p=pose(drag.o);setPose(drag.o,{r:Math.atan2(y-p.y,x-p.x)})}
   else{draft.x2=x;draft.y2=y}draw()};
-pc.onpointerup=pc.onpointercancel=()=>{if(!drag)return;if(drag.m==='wall'){if(Math.hypot(draft.x2-draft.x1,draft.y2-draft.y1)>.2)S.walls.push(draft);draft=null}
+pc.onpointerup=pc.onpointercancel=()=>{if(!drag)return;if(drag.m==='wall'&&wallLen(draft)>.2){S.walls.push({...draft,id:uid(),doors:[]});delete S.size;const{x2,y2,x1,y1}=draft,closed=S.walls.slice(0,-1).some(w=>[[w.x1,w.y1],[w.x2,w.y2]].some(([a,b])=>Math.hypot(a-x2,b-y2)<.01));draft=closed?null:{x1:x2,y1:y2,x2,y2}}
   if(drag.m==='move'&&TYPES[drag.o.type].small&&JSON.stringify(S)!==drag.prev)drag.o.elev=surfaceAt(drag.o);commit(drag.prev);drag=null;refresh()};
 pc.addEventListener('wheel',e=>{e.preventDefault();V.s=Math.max(8,Math.min(160,V.s*(e.deltaY<0?1.12:.89)));draw()},{passive:false});
 let look=null;
@@ -365,7 +425,7 @@ $('play').onclick=()=>play(!playing);
 $('undo').onclick=()=>{if(hist.length){future.push(snap());S=JSON.parse(hist.pop());persist();refresh()}};
 $('redo').onclick=()=>{if(future.length){hist.push(snap());S=JSON.parse(future.pop());persist();refresh()}};
 addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName))return;
-  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del()}else if(e.key===' '){e.preventDefault();play(!playing)}
+  if(e.key==='Enter'&&tool==='wall')setTool('select');else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del()}else if(e.key===' '){e.preventDefault();play(!playing)}
   else if((e.ctrlKey||e.metaKey)&&e.code==='KeyD'){e.preventDefault();dup()}else if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ')$(e.shiftKey?'redo':'undo').click();else if(e.key==='Escape')setTool('select')});
 $('addShot').onclick=()=>{const c=activeCam();if(!c){say('הוסיפו קודם מצלמה');return}if(S.shots.length>=40){say('אפשר עד 40 שוטים בסצנה');return}
   const a=+$('aspect').value,cv=document.createElement('canvas');cv.width=a<1?360:640;cv.height=Math.round(cv.width/a);render(cv,cv.width,cv.height,c,t);
@@ -379,7 +439,7 @@ async function give(filename,data){try{const dl=window.claude&&await window.clau
 function fresh(make){play(false);endWheel();change(()=>{make();sel=null;t=0});cursor=null;fit()}
 $('blank').onclick=()=>{$('bName').value='';const d=$('blankDlg');d.returnValue='';d.showModal()};
 $('blankDlg').onclose=()=>{if($('blankDlg').returnValue!=='ok')return;const w=+$('bW').value,h=+$('bH').value,name=$('bName').value.trim();
-  fresh(()=>{template('empty');if(name)S.title=name;S.size={w,h};if($('bWalls').checked){const x=w/2,y=h/2;S.walls=[[-x,-y,x,-y],[x,-y,x,y],[x,y,-x,y],[-x,y,-x,-y]].map(([x1,y1,x2,y2])=>({x1,y1,x2,y2}));delete S.size}})};
+  fresh(()=>{template('empty');if(name)S.title=name;S.size={w,h};if($('bWalls').checked){const p=roomPoints($('bShape').value,w,h);S.walls=p.map(([x1,y1],i)=>{const[x2,y2]=p[(i+1)%p.length];return{id:uid(),x1,y1,x2,y2,doors:[]}});delete S.size}})};
 $('reset').onclick=()=>{const d=$('resetDlg');d.returnValue='';d.showModal()};
 $('resetDlg').onclose=()=>{if($('resetDlg').returnValue==='ok')fresh(()=>template('studio'))};
 $('planPng').onclick=()=>planImage().toBlob(b=>give(safe()+' תוכנית.png',b),'image/png');
