@@ -296,17 +296,61 @@ function render(c,W,H,cam,time){const g=c.getContext('2d');g.setTransform(1,0,0,
     else if(o.type==='car'){box(q.x,q.y,q.r,w,d,.3,h*.62,T.c);box(q.x-fx*.3,q.y-fy*.3,q.r,w*.5,d*.92,h*.62,h,'#9fb6c4')}
     else{box(q.x,q.y,q.r,w,d,0,h*.5,T.c);if(o.type==='chair')box(q.x-fx*w*.4,q.y-fy*w*.4,q.r,w*.18,d,h*.5,h,T.c);else box(q.x+fy*d*.38,q.y-fx*d*.38,q.r,w,d*.22,h*.5,h,T.c)}}
   faces.sort((a,b)=>b.z-a.z).forEach(f=>f.draw?f.draw():poly(f.pts,f.col))}
-function shotSize(cam,time){const p=pose(cam,time);let best=null;
-  for(const a of S.items.filter(i=>i.type==='actor')){const q=pose(a,time),dx=q.x-p.x,dy=q.y-p.y,dist=Math.hypot(dx,dy),ang=Math.abs(Math.atan2(Math.sin(Math.atan2(dy,dx)-p.r),Math.cos(Math.atan2(dy,dx)-p.r)));if(ang<hfov(focalAt(cam,time),sensorW(cam))/2&&(!best||dist<best.dist))best={dist,a}}
-  if(!best)return{label:'ללא דמות',dist:0};
-  const frameH=best.dist*(sensorW(cam)/$('aspect').value)/focalAt(cam,time),r=frameH/best.a.h;
-  return{dist:best.dist,label:r<.22?'תקריב קיצוני':r<.4?'תקריב':r<.65?'מדיום תקריב':r<.95?'מדיום':r<1.5?'שוט מלא':'שוט רחב'}}
+/* shot types: n = name, f = frame height relative to the subject, at = frame centre as a part of the subject's height */
+const SHOTS=[['ecu','תקריב קיצוני',.12,.93,.17],['cu','תקריב (קלוז אפ)',.24,.89,.3],['mcu','מדיום קלוז אפ',.37,.83,.45],['ms','מדיום',.55,.73,.65],['mls','אמריקאי (מדיום לונג)',.77,.63,.9],['ls','לונג שוט (שוט מלא)',1.2,.52,1.55],['ws','שוט רחב',2.2,.52,3.2],['els','אקסטרים לונג שוט',4.5,.52,Infinity]];
+const ANGLES=[['eye','גובה עיניים'],['high','זווית גבוהה'],['low','זווית נמוכה'],['bird','מבט על (ציפור)'],['worm','מבט תולעת']];
+const SIDES=[['front','חזית',0],['q','שלושת רבעי',45],['profile','פרופיל',90],['oq','מאחורי הכתף',145],['back','גב',180]];
+const vertical=(cam,time)=>{const a=Number($('aspect').value);return sensorW(cam)*(a<1?1/1.8:1)/a/focalAt(cam,time)};
+const aimOff=(cam,q,p)=>Math.abs(Math.atan2(Math.sin(Math.atan2(q.y-p.y,q.x-p.x)-p.r),Math.cos(Math.atan2(q.y-p.y,q.x-p.x)-p.r)));
+/* the chosen actor, else the one closest to the centre of the frame */
+function subjectOf(cam,time=t){const ac=S.items.filter(i=>i.type==='actor'),p=pose(cam,time);return ac.find(a=>a.id===cam.subject)||ac.sort((a,b)=>aimOff(cam,pose(a,time),p)-aimOff(cam,pose(b,time),p))[0]}
+function body(a,time){if(!a)return{x:0,y:0,r:0,h:1.75,top:1.65,eye:1.55};const q=pose(a,time),posture=actionAt(a,time).posture,top=a.h*({sit:.76,floor:.55,crouch:.65,lie:.22}[posture]||1);
+  return{x:q.x,y:q.y,r:q.r,h:a.h,top,eye:Math.max(.12,top-a.h*.07)}}
+const centre=(s,type)=>{const at=SHOTS.find(k=>k[0]===type)[3];return Math.max(.1,s.top-(1-at)*s.h)};
+function framing(cam,time){const a=subjectOf(cam,time),p=pose(cam,time),s=body(a,time);
+  if(!a){const d=2;s.x=p.x+Math.cos(p.r)*d;s.y=p.y+Math.sin(p.r)*d}
+  const flat=Math.hypot(s.x-p.x,s.y-p.y),el=Math.atan2(cam.h-s.eye,flat)*180/Math.PI;
+  const angle=el>55?'bird':el>8?'high':cam.h<.35?'worm':el<-8?'low':'eye';
+  let type=null,dist=0;const seen=a&&(flat<.3||aimOff(cam,s,p)<Math.max(hfov(focalAt(cam,time),sensorW(cam))/2,.2));
+  if(seen){dist=Math.hypot(flat,cam.h-Math.max(0,Math.min(s.top,cam.h+flat*Math.tan(cam.tilt*Math.PI/180))));type=SHOTS.find(k=>dist*vertical(cam,time)/s.h<k[4])[0]}
+  const rel=Math.abs(Math.atan2(Math.sin(Math.atan2(p.y-s.y,p.x-s.x)-s.r),Math.cos(Math.atan2(p.y-s.y,p.x-s.x)-s.r)))*180/Math.PI;
+  const side=SIDES.reduce((m,k)=>Math.abs(k[2]-rel)<Math.abs(m[2]-rel)?k:m)[0];
+  return{a,s,p,flat,dist,type,angle,side}}
+function shotSize(cam,time){const f=framing(cam,time);return{dist:f.type?f.dist:0,label:f.type?SHOTS.find(k=>k[0]===f.type)[1]:'ללא דמות'}}
+const angleName=(cam,time)=>ANGLES.find(k=>k[0]===framing(cam,time).angle)[1]+(Math.abs(cam.roll||0)>=5?' · הטיה הולנדית':'');
+/* does a wall stand between two plan points (open doorways do not count) */
+function blocked(x1,y1,x2,y2){return S.walls.some(w=>{const dx=x2-x1,dy=y2-y1,ex=w.x2-w.x1,ey=w.y2-w.y1,den=dx*ey-dy*ex;if(!den)return false;const k=((w.x1-x1)*ey-(w.y1-y1)*ex)/den,u=((w.x1-x1)*dy-(w.y1-y1)*dx)/den;
+  return k>0&&k<1&&u>0&&u<1&&!(w.doors||[]).some(d=>d.open>40&&Math.abs(u-d.u)*wallLen(w)<d.w/2)})}
+/* move and aim the camera so that it gives the requested framing. The lens stays unless a wall would hide
+   the subject; then it widens just enough to keep the camera inside the room */
+function compose(cam,want){
+  const was={x:pose(cam,t).x,y:pose(cam,t).y,r:pose(cam,t).r,h:cam.h,tilt:cam.tilt},start=framing(cam,t);
+  if(cam.ownLens){cam.focal=cam.ownLens;delete cam.ownLens}const lens=cam.focal;
+  const place=()=>{setPose(cam,{x:was.x,y:was.y,r:was.r});cam.h=was.h;cam.tilt=was.tilt;return aimAt(cam,want,start)};
+  let clear=place();
+  if(!clear&&cam.rig!=='zoom'){for(let mm=Math.floor(lens*.92);mm>=14&&!clear;mm=Math.floor(mm*.92)){cam.focal=mm;clear=place()}
+    if(clear){cam.ownLens=lens;say(`העדשה הוחלפה ל־${cam.focal} מ״מ כדי להישאר בתוך החדר`)}else{cam.focal=lens;place()}}
+  if(!clear)say('קיר מסתיר את הדמות. הזיזו את הקיר או בחרו שוט קרוב יותר')}
+function aimAt(cam,want,start){const f={...start},{s}=f,type=want.type||f.type||'ms',angle=want.angle||f.angle;
+  const cy=centre(s,type),d=Math.max(.25,SHOTS.find(k=>k[0]===type)[2]*s.h/vertical(cam,t));
+  let h=cam.h;
+  {h=angle==='eye'?s.eye:angle==='high'?s.eye+d*.5:angle==='low'?Math.max(.45,s.eye-d*.38):angle==='bird'?cy+d*.94:.12;h=Math.max(.1,Math.min(10,h))}
+  const flat=Math.max(.08,Math.sqrt(Math.max(0,d*d-(h-cy)**2)),angle==='bird'?d*.3:0);
+  const dir=want.side?s.r+SIDES.find(k=>k[0]===want.side)[2]*Math.PI/180:f.flat>.05?Math.atan2(f.p.y-s.y,f.p.x-s.x):s.r;
+  const x=+(s.x+Math.cos(dir)*flat).toFixed(3),y=+(s.y+Math.sin(dir)*flat).toFixed(3);
+  setPose(cam,{x,y,r:Math.atan2(s.y-y,s.x-x)});cam.h=+h.toFixed(2);cam.tilt=Math.round(Math.atan2(cy-h,flat)*180/Math.PI);
+  return!blocked(x,y,s.x,s.y)}
+function shotFields(o){const f=framing(o,t),ac=S.items.filter(i=>i.type==='actor');
+  if(ac.length>1)choice('מצלמים את',o.subject&&ac.some(a=>a.id===o.subject)?o.subject:'',[['','אוטומטי (במרכז הפריים)'],...ac.map(a=>[a.id,a.name])],v=>o.subject=v);
+  choice('סוג שוט',f.type||'',[...(f.type?[]:[['',f.a?'הדמות מחוץ לפריים':'אין דמות בסצנה']]),...SHOTS.map(k=>[k[0],k[1]])],v=>{if(v&&f.a)compose(o,{type:v});else if(v)say('הוסיפו קודם שחקן')});
+  choice('זווית צילום',f.angle,ANGLES,v=>compose(o,{angle:v}));
+  if(f.a)choice('צד הדמות',f.side,SIDES.map(k=>[k[0],k[1]]),v=>compose(o,{side:v}))}
 function drawView(){const a=Number($('aspect').value);vc.style.aspectRatio=a;vc.style.width=a<1?'50%':'100%';const d=size(vc),cam=activeCam();render(vc,vc.width,vc.height,cam,t);
   if(!cam){$('info').textContent='';return}
   const g=vc.getContext('2d');for(const k of[1/3,2/3]){line(g,[vc.width*k,0],[vc.width*k,vc.height],'#ffffff40',d);line(g,[0,vc.height*k],[vc.width,vc.height*k],'#ffffff40',d)}
   const s=shotSize(cam,t),f=focalAt(cam,t)/1000,H=f*f/(cam.ap*.000019)+f,u=s.dist;let dof='';
   if(cam.rig==='phone'){dof=u?` · ${u.toFixed(1)} מ׳ · פוקוס עמוק`:''}else if(u){const near=u*(H-f)/(H+u-2*f),far=u<H?u*(H-f)/(H-u):Infinity;dof=` · ${u.toFixed(1)} מ׳ · עומק שדה ${near.toFixed(1)}–${far===Infinity?'∞':far.toFixed(1)}`}
-  $('info').textContent=`${Math.round(focalAt(cam,t))}mm · ${s.label}${dof}`}
+  $('info').textContent=`${Math.round(focalAt(cam,t))}mm · ${s.label} · ${angleName(cam,t)} · גובה ${(+cam.h).toFixed(2)} מ׳${dof}`}
 function checks(){const ac=S.items.filter(i=>i.type==='actor'),out=[];
   if(ac.length>1){const a=pose(ac[0]),b=pose(ac[1]),side=cams().map(c=>{const p=pose(c);return Math.sign((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x))});if(side.includes(1)&&side.includes(-1))out.push(`חציית קו ה־180°: יש מצלמות משני צדי הקו בין ${ac[0].name} ל${ac[1].name}.`)}
   $('checks').textContent=out.join(' ')}
@@ -334,10 +378,10 @@ function refresh(){
   const cs=cams(),cur=$('cam').value;$('cam').replaceChildren(...cs.map(c=>new Option(c.name,c.id)));if(cs.some(c=>c.id===cur))$('cam').value=cur;
   $('title').value=S.title;const rc=activeCam();$('rig').disabled=!rc;$('rig').value=rc?rc.rig||'tripod':'tripod';$('len').value=S.len;$('time').max=S.len;$('time').value=t;$('aspect').value=S.aspect;$('tod').value=S.tod;
   const o=byId(sel);$('props').replaceChildren();$('selName').textContent=o?o.name:'פרטים';
-  if(o){field('שם',o.name,{type:'text'},v=>o.name=v);field('גובה (מ׳)',o.h,{type:'number',step:.01,min:.01,max:10},v=>o.h=v);
+  if(o){field('שם',o.name,{type:'text'},v=>o.name=v);field(o.type==='camera'?'גובה מצלמה (מ׳)':'גובה (מ׳)',o.h,{type:'number',step:.01,min:.01,max:10},v=>o.h=v);
     field('כיוון (°)',Math.round(pose(o).r*180/Math.PI),{type:'number',step:5,min:-720,max:720},v=>setPose(o,{r:v*Math.PI/180}));
-    if(o.type==='camera'){choice('סוג מצלמה',o.rig||'tripod',RIGS,v=>setRig(o,v));if(o.rig==='zoom')field('זום עד (מ״מ)',o.zoomTo||o.focal,{type:'number',min:12,max:200},v=>o.zoomTo=v);
-      if(o.rig==='dolly')dollyField(o);field('עדשה (מ״מ)',o.focal,{type:'number',min:12,max:200},v=>o.focal=v);field('טילט (°)',o.tilt,{type:'number',min:-60,max:60},v=>o.tilt=v);field('צמצם (T)',o.ap,{type:'number',step:.1,min:1,max:22},v=>o.ap=v)}
+    if(o.type==='camera'){shotFields(o);choice('סוג מצלמה',o.rig||'tripod',RIGS,v=>setRig(o,v));if(o.rig==='zoom')field('זום עד (מ״מ)',o.zoomTo||o.focal,{type:'number',min:12,max:200},v=>o.zoomTo=v);
+      if(o.rig==='dolly')dollyField(o);field('עדשה (מ״מ)',o.focal,{type:'number',min:12,max:200},v=>{o.focal=v;delete o.ownLens});field('טילט (°)',o.tilt,{type:'number',min:-89,max:89},v=>o.tilt=v);field('הטיה הצידה (°)',o.roll||0,{type:'number',step:5,min:-45,max:45},v=>o.roll=v);field('צמצם (T)',o.ap,{type:'number',step:.1,min:1,max:22},v=>o.ap=v)}
     if(!['actor','camera','light'].includes(o.type))field('מעל הרצפה (מ׳)',o.elev||0,{type:'number',step:.05,min:0,max:5},v=>o.elev=v);
     if(o.type==='actor'){const i=S.items.filter(x=>x.type==='actor').indexOf(o);
       choice('דמות',o.model||['f1','m1','f2','m2'][i%4],[['f1','אישה 1'],['f2','אישה 2'],['m1','גבר 1'],['m2','גבר 2'],['c1','ילדה 1'],['c2','ילדה 2'],['c3','ילד 1'],['c4','ילד 2']],v=>{const kid=/^c/.test(v),was=/^c/.test(o.model||'');o.model=v;if(kid!==was)o.h=kid?1.25:1.75});
@@ -348,7 +392,7 @@ function refresh(){
   $('keys').replaceChildren(...(o?o.kf:[]).map(k=>{const i=document.createElement('i');i.style.left=(k.t/S.len*100)+'%';return i}));
   renderShots();draw()}
 function renderShots(){$('shots').replaceChildren(...S.shots.map((s,n)=>{const d=document.createElement('div');d.className='shot';
-  const h=document.createElement('b');h.textContent=`שוט ${n+1} · ${s.cam} · ${s.rig?s.rig+' · ':''}${s.focal}mm · ${s.size}`;
+  const h=document.createElement('b');h.textContent=`שוט ${n+1} · ${s.cam} · ${s.rig?s.rig+' · ':''}${s.focal}mm · ${s.size}${s.angle?' · '+s.angle+' · '+s.h+' מ׳':''}`;
   const im=new Image();im.src=s.img;im.alt='פריים '+(n+1);im.onclick=()=>{t=Math.min(s.t,S.len);if(byId(s.camId))$('cam').value=s.camId;draw()};
   const ta=document.createElement('textarea');ta.id='note'+n;ta.rows=2;ta.placeholder='הערות בימוי / דיאלוג';ta.value=s.note;ta.onchange=()=>{const p=snap();s.note=ta.value;commit(p)};
   const bar=document.createElement('div');bar.className='bar';
@@ -404,7 +448,7 @@ vc.addEventListener('wheel',e=>{const c=activeCam();if(!c||look)return;e.prevent
   if(e.shiftKey){const key=c.rig==='zoom'&&t>.05?'zoomTo':'focal';c[key]=Math.max(12,Math.min(200,Math.round((c[key]||c.focal)*(dir>0?1.06:1/1.06)+dir*.5)))}
   else{const p=pose(c);setPose(c,{x:p.x+Math.cos(p.r)*dir*.15,y:p.y+Math.sin(p.r)*dir*.15})}
   draw()},{passive:false});
-vc.onpointermove=e=>{if(!look)return;if(look.move){const side=(e.clientX-look.x)*.008;setPose(look.c,{x:look.px-Math.sin(look.r)*side,y:look.py+Math.cos(look.r)*side});look.c.h=+Math.max(.15,Math.min(5,look.h-(e.clientY-look.y)*.006)).toFixed(2);draw();return}setPose(look.c,{r:look.r-(e.clientX-look.x)*.003});look.c.tilt=Math.round(Math.max(-60,Math.min(60,look.tl+(e.clientY-look.y)*.1)));draw()};
+vc.onpointermove=e=>{if(!look)return;if(look.move){const side=(e.clientX-look.x)*.008;setPose(look.c,{x:look.px-Math.sin(look.r)*side,y:look.py+Math.cos(look.r)*side});look.c.h=+Math.max(.1,Math.min(10,look.h-(e.clientY-look.y)*.006)).toFixed(2);draw();return}setPose(look.c,{r:look.r-(e.clientX-look.x)*.003});look.c.tilt=Math.round(Math.max(-89,Math.min(89,look.tl+(e.clientY-look.y)*.1)));draw()};
 vc.onpointerup=vc.onpointercancel=()=>{if(look){commit(look.prev);look=null;refresh()}};
 $('rig').append(...RIGS.map(([v,n])=>new Option(n,v)));
 $('cam').onchange=refresh;$('rig').onchange=e=>{const c=activeCam();if(c)change(()=>setRig(c,e.target.value))};
@@ -430,7 +474,7 @@ addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||/INPUT
 $('addShot').onclick=()=>{const c=activeCam();if(!c){say('הוסיפו קודם מצלמה');return}if(S.shots.length>=40){say('אפשר עד 40 שוטים בסצנה');return}
   const a=+$('aspect').value,cv=document.createElement('canvas');cv.width=a<1?360:640;cv.height=Math.round(cv.width/a);render(cv,cv.width,cv.height,c,t);
   const plan=planImage(700).toDataURL('image/jpeg',.75);
-  change(()=>S.shots.push({plan,rig:rigName(c),camId:c.id,cam:c.name,focal:Math.round(focalAt(c,t)),size:shotSize(c,t).label,t:+t.toFixed(2),note:'',img:cv.toDataURL('image/jpeg',.8)}))};
+  change(()=>S.shots.push({plan,rig:rigName(c),camId:c.id,cam:c.name,focal:Math.round(focalAt(c,t)),size:shotSize(c,t).label,angle:angleName(c,t),h:+c.h,t:+t.toFixed(2),note:'',img:cv.toDataURL('image/jpeg',.8)}))};
 /* export */
 const say=m=>{$('msg').textContent=m;setTimeout(()=>{if($('msg').textContent===m)$('msg').textContent=''},5000)};
 async function give(filename,data){try{const dl=window.claude&&await window.claude.use('downloads');
@@ -448,7 +492,7 @@ $('save').onclick=()=>give(safe()+'.json',new Blob([snap()],{type:'application/j
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!valid(o))throw 0;change(()=>{S=o;sel=null;t=0});fit()}catch(x){say('זה לא קובץ סצנה תקין של זווית')}};
 $('csv').onclick=()=>{const q=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
-  const rows=[['שוט','מצלמה','סוג','עדשה','גודל','זמן','הערות'],...S.shots.map((s,i)=>[i+1,s.cam,s.rig||'',s.focal,s.size,s.t,s.note])];
+  const rows=[['שוט','מצלמה','סוג','עדשה','גודל','זווית','גובה מצלמה','זמן','הערות'],...S.shots.map((s,i)=>[i+1,s.cam,s.rig||'',s.focal,s.size,s.angle||'',s.h??'',s.t,s.note])];
   give(safe()+'.csv',new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}))};
 $('pdf').onclick=async()=>{if(!S.shots.length){say('צלמו לפחות פריים אחד');return}if(!window.jspdf){say('רכיב ה־PDF לא נטען. רעננו את הדף.');return}
   await document.fonts.ready;const doc=new jspdf.jsPDF({unit:'px',format:[794,1123],hotfixes:['px_scaling']});
@@ -456,7 +500,7 @@ $('pdf').onclick=async()=>{if(!S.shots.length){say('צלמו לפחות פריי
     text(g,S.title,397,36,'#111','700 24px Assistant,Arial');
     const put=async(src,right,y,mw,mh)=>{const im=new Image();im.src=src;await im.decode();const k=Math.min(mw/im.width,mh/im.height);g.drawImage(im,right-im.width*k,y,im.width*k,im.height*k)};
     for(let i=p;i<Math.min(p+3,S.shots.length);i++){const s=S.shots[i],y=56+(i-p)*352;await put(s.img,764,y,450,250);if(String(s.plan).startsWith('data:image/'))await put(s.plan,294,y,264,250);
-      g.textAlign='right';g.direction='rtl';g.fillStyle='#111';g.font='700 15px Assistant,Arial';g.fillText(['שוט '+(i+1),s.cam,s.rig,s.focal+' מ״מ',s.size,s.t+' ש׳'].filter(Boolean).join(' · '),764,y+276);g.font='14px Assistant,Arial';
+      g.textAlign='right';g.direction='rtl';g.fillStyle='#111';g.font='700 15px Assistant,Arial';g.fillText(['שוט '+(i+1),s.cam,s.rig,s.focal+' מ״מ',s.size,s.angle,s.h&&s.h+' מ׳',s.t+' ש׳'].filter(Boolean).join(' · '),764,y+276);g.font='14px Assistant,Arial';
       let ln='',ly=y+298;for(const w of s.note.split(/\s+/)){if(g.measureText(ln+' '+w).width>730&&ln){g.fillText(ln,764,ly);ly+=18;ln=w;if(ly>y+334)break}else ln=(ln+' '+w).trim()}if(ly<=y+334)g.fillText(ln,764,ly)}
     if(p)doc.addPage([794,1123]);doc.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,794,1123)}
   give(safe()+'.pdf',doc.output('blob'))};

@@ -180,7 +180,7 @@ function render(target,W,H,S,cam,time,aspect,poseAt,actionFn,typeTable,focal,sen
   sync(S,cam,time,poseAt);
   const width=sensor*(aspect<1?1/1.8:1);
   camera.aspect=W/H;camera.fov=2*Math.atan(width/(2*focal)/aspect)*180/Math.PI;camera.updateProjectionMatrix();
-  camera.position.set(p.x,cam.h,p.y);camera.lookAt(p.x+Math.cos(p.r)*Math.cos(tilt),cam.h+Math.sin(tilt),p.y+Math.sin(p.r)*Math.cos(tilt));
+  camera.position.set(p.x,cam.h,p.y);camera.lookAt(p.x+Math.cos(p.r)*Math.cos(tilt),cam.h+Math.sin(tilt),p.y+Math.sin(p.r)*Math.cos(tilt));if(cam.roll)camera.rotateZ(cam.roll*Math.PI/180);
   /* how each rig moves: handheld shakes, a steadicam floats, the rest hold still */
   const n=(a,b)=>Math.sin(time*a)*.6+Math.sin(time*b+1.3)*.4;
   if(cam.rig==='shoulder'||cam.rig==='phone'){const k=cam.rig==='phone'?.6:1;camera.rotateY(n(2.3,5.7)*.008*k);camera.rotateX(n(3.1,7.3)*.006*k);camera.rotateZ(n(1.7,4.1)*.009*k);camera.position.y+=n(5.5,9)*.012*k}
