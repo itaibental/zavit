@@ -121,6 +121,14 @@ function build(o){const g=new THREE.Group(),h=o.h;
     leaves.castShadow=true;g.add(leaves)}
   if(o.type==='light'){stand(g,h);const head=new THREE.Group();head.position.y=h;head.add(mesh(Box(.14,.46,.62),black));const face=new THREE.Mesh(new THREE.PlaneGeometry(.56,.4),new THREE.MeshBasicMaterial({color:0xfff2d8}));face.position.x=.072;face.rotation.y=Math.PI/2;head.add(face);head.rotation.z=-.3;g.add(head);
     const l=new THREE.SpotLight(0xffe4bd,22,14,.75,.6,1.6);l.position.set(.1,h,0);l.target.position.set(2.5,.9,0);g.add(l,l.target)}
+  if(o.type==='camera'&&o.rig&&o.rig!=='tripod'){const body=(x,y)=>{g.add(mesh(Box(.34,.18,.14),black,x-.03,y));const l=mesh(Cyl(.055,.06,o.rig==='zoom'?.34:.18),black,x+(o.rig==='zoom'?.3:.22),y);l.rotation.z=Math.PI/2;g.add(l)};
+    const rod=(x,y,z,len)=>g.add(mesh(Cyl(.016,.016,len),black,x,y,z));
+    if(o.rig==='shoulder'){body(0,h);g.add(mesh(Box(.2,.06,.3),black,-.18,h-.12));for(const z of[-.16,.16])rod(.12,h-.16,z,.18)}
+    if(o.rig==='steadicam'){body(0,h);rod(-.03,h-.4,0,.62);g.add(mesh(Box(.22,.09,.16),black,-.03,h-.72));g.add(mesh(Box(.02,.12,.18),mat(0x1d4f8c,.2),.09,h-.6));const arm=mesh(Box(.4,.04,.04),black,-.24,h-.42);arm.rotation.z=-.25;g.add(arm);g.add(mesh(Box(.1,.36,.34),black,-.47,h-.5))}
+    if(o.rig==='dolly'){g.add(mesh(Box(.9,.1,.6),black,0,.18));for(const x of[-.34,.34])for(const z of[-.26,.26]){const w=mesh(Cyl(.09,.09,.07),mat(0x777777,.4),x,.11,z);w.rotation.x=Math.PI/2;g.add(w)}rod(0,(h+.2)/2,0,h-.3);body(0,h);for(const z of[-.26,.26])g.add(mesh(Box(2.6,.03,.04),mat(0xb9bec3,.3,{metalness:.8}),0,.015,z));for(let x=-1.2;x<=1.21;x+=.3)g.add(mesh(Box(.06,.02,.66),wood,x,.01,0))}
+    if(o.rig==='zoom'){stand(g,h-.1);body(0,h)}
+    if(o.rig==='phone'){stand(g,h-.09);g.add(mesh(Box(.02,.16,.08),black,0,h));g.add(mesh(Box(.022,.015,.015),mat(0x3355aa,.1),.012,h+.06))}
+    return g}
   if(o.type==='camera'){stand(g,h-.1);g.add(mesh(Box(.34,.18,.14),black,-.03,h));const lens=mesh(Cyl(.055,.06,.18),black,.22,h);lens.rotation.z=Math.PI/2;g.add(lens);g.add(mesh(Box(.12,.07,.05),black,-.08,h+.125))}
   return g}
 
@@ -135,7 +143,7 @@ function sync(S,cam,time,poseAt){
   const seen=new Set();let actors=0,spots=0;
   for(const o of S.items){seen.add(o.id);const i=o.type==='actor'?actors++:0;
     const model=o.type==='actor'?(lib[o.model]?o.model:['f1','m1','f2','m2'][i%4]):'';
-    const sig=[o.type,model,o.h,o.w].join();let n=nodes.get(o.id);
+    const sig=[o.type,model,o.h,o.w,o.rig].join();let n=nodes.get(o.id);
     if(!n||n.sig!==sig){if(n)scene.remove(n.obj);n={sig,obj:build({...o,model})};nodes.set(o.id,n);scene.add(n.obj)}
     const p=poseAt(o,time),obj=n.obj;
     if(o.type==='actor'){const q=poseAt(o,time+.1),moving=Math.hypot(q.x-p.x,q.y-p.y)>.02,act=actionAt(o,time);
@@ -156,15 +164,19 @@ function sync(S,cam,time,poseAt){
 const MOOD={day:{sky:0xbcd6ee,sun:0xfff4e4,I:2.4,pos:[6,11,7],hemi:.9,env:.5,exp:.95},
   gold:{sky:0xe9ab72,sun:0xffa250,I:2.8,pos:[-11,4,6],hemi:.55,env:.35,exp:1},
   night:{sky:0x0b1226,sun:0x7f9fe0,I:.45,pos:[-4,9,-6],hemi:.22,env:.1,exp:1.05}};
-function render(target,W,H,S,cam,time,aspect,poseAt,actionFn,typeTable){
+function render(target,W,H,S,cam,time,aspect,poseAt,actionFn,typeTable,focal,sensor){
   actionAt=actionFn;types=typeTable;
   const m=MOOD[S.tod]||MOOD.day,p=poseAt(cam,time),tilt=cam.tilt*Math.PI/180;
   scene.background=new THREE.Color(m.sky);scene.fog=new THREE.Fog(m.sky,25,90);
   sun.color.set(m.sun);sun.intensity=m.I;sun.position.set(...m.pos);hemi.intensity=m.hemi;scene.environmentIntensity=m.env;renderer.toneMappingExposure=m.exp;
   sync(S,cam,time,poseAt);
-  const width=24.9*(aspect<1?1/1.8:1);
-  camera.aspect=W/H;camera.fov=2*Math.atan(width/(2*cam.focal)/aspect)*180/Math.PI;camera.updateProjectionMatrix();
+  const width=sensor*(aspect<1?1/1.8:1);
+  camera.aspect=W/H;camera.fov=2*Math.atan(width/(2*focal)/aspect)*180/Math.PI;camera.updateProjectionMatrix();
   camera.position.set(p.x,cam.h,p.y);camera.lookAt(p.x+Math.cos(p.r)*Math.cos(tilt),cam.h+Math.sin(tilt),p.y+Math.sin(p.r)*Math.cos(tilt));
+  /* how each rig moves: handheld shakes, a steadicam floats, the rest hold still */
+  const n=(a,b)=>Math.sin(time*a)*.6+Math.sin(time*b+1.3)*.4;
+  if(cam.rig==='shoulder'||cam.rig==='phone'){const k=cam.rig==='phone'?.6:1;camera.rotateY(n(2.3,5.7)*.008*k);camera.rotateX(n(3.1,7.3)*.006*k);camera.rotateZ(n(1.7,4.1)*.009*k);camera.position.y+=n(5.5,9)*.012*k}
+  if(cam.rig==='steadicam'){camera.position.y+=Math.sin(time*1.4)*.012;camera.rotateZ(Math.sin(time*.9)*.002)}
   renderer.setSize(W,H,false);renderer.render(scene,camera);
   target.getContext('2d').drawImage(renderer.domElement,0,0,W,H)}
 
