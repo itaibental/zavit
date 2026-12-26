@@ -93,7 +93,7 @@ table:{n:'שולחן',c:'#9a7248',w:1.4,d:.8,h:.75},chair:{n:'כיסא',c:'#7b6a
 bed:{n:'מיטה',c:'#a7b4c9',w:2.1,d:1.6,h:1,g:'ריהוט',label:1},fridge:{n:'מקרר',c:'#aab4ba',w:.7,d:.72,h:1.8,g:'ריהוט',label:1},desk:{n:'שולחן כתיבה',c:'#8a6a48',w:.7,d:1.4,h:.75,g:'ריהוט'},shelf:{n:'כוננית',c:'#6f5137',w:.35,d:1,h:1.85,g:'ריהוט'},rug:{n:'שטיח',c:'#a9574a',w:2.4,d:1.7,h:.015,g:'ריהוט'},
 tv:{n:'טלוויזיה',c:'#30343c',w:.35,d:1.25,h:1.2,g:'אלקטרוניקה',label:1},radio:{n:'רדיו',c:'#b0793f',w:.14,d:.38,h:.34,g:'אלקטרוניקה',small:1,label:1},laptop:{n:'מחשב נייד',c:'#77808a',w:.26,d:.36,h:.24,g:'אלקטרוניקה',small:1},phone:{n:'טלפון',c:'#222831',w:.16,d:.08,h:.02,g:'אלקטרוניקה',small:1},
 lamp:{n:'מנורה',c:'#e8c46a',w:.45,d:.45,h:1.6,g:'פרופס',small:1},cup:{n:'כוס',c:'#d9dee2',w:.09,d:.09,h:.11,g:'פרופס',small:1},bottle:{n:'בקבוק',c:'#3f7f5a',w:.08,d:.08,h:.3,g:'פרופס',small:1},books:{n:'ערמת ספרים',c:'#7a3e48',w:.22,d:.3,h:.18,g:'פרופס',small:1},vase:{n:'עציץ',c:'#5e8a4c',w:.3,d:.3,h:.5,g:'פרופס',small:1},box:{n:'ארגז',c:'#b08d5b',w:.5,d:.5,h:.45,g:'פרופס',small:1},suitcase:{n:'מזוודה',c:'#465a78',w:.22,d:.48,h:.68,g:'פרופס',small:1},ball:{n:'כדור',c:'#d6603a',w:.24,d:.24,h:.24,g:'פרופס',small:1}};
-const TOOLS=[['select','בחירה'],['wall','קיר'],['measure','מדידה'],...Object.entries(TYPES).filter(([k,v])=>!v.g).map(([k,v])=>[k,'+ '+v.n])];
+const TOOLS=[['select','בחירה'],['wall','קיר'],['measure','מדידה'],...Object.entries(TYPES).filter(([k,v])=>!v.g).flatMap(([k,v])=>k==='actor'?[[k,'+ '+v.n],['child','+ ילד/ה']]:[[k,'+ '+v.n]])];
 let S,sel=null,tool='select',t=0,playing=false,V={s:55,x:0,y:0},draft=null,hist=[],future=[],recording=false;
 const uid=()=>Math.random().toString(36).slice(2,8);
 function item(type,x,y,r=0,extra={}){const n=S.items.filter(i=>i.type===type).length+1;
@@ -242,7 +242,7 @@ function refresh(){
     if(o.type==='camera'){field('עדשה (מ״מ)',o.focal,{type:'number',min:12,max:200},v=>o.focal=v);field('טילט (°)',o.tilt,{type:'number',min:-60,max:60},v=>o.tilt=v);field('צמצם (T)',o.ap,{type:'number',step:.1,min:1,max:22},v=>o.ap=v)}
     if(!['actor','camera','light'].includes(o.type))field('מעל הרצפה (מ׳)',o.elev||0,{type:'number',step:.05,min:0,max:5},v=>o.elev=v);
     if(o.type==='actor'){const i=S.items.filter(x=>x.type==='actor').indexOf(o);
-      choice('דמות',o.model||['f1','m1','f2','m2'][i%4],[['f1','אישה 1'],['f2','אישה 2'],['m1','גבר 1'],['m2','גבר 2']],v=>o.model=v);
+      choice('דמות',o.model||['f1','m1','f2','m2'][i%4],[['f1','אישה 1'],['f2','אישה 2'],['m1','גבר 1'],['m2','גבר 2'],['c1','ילדה 1'],['c2','ילדה 2'],['c3','ילד 1'],['c4','ילד 2']],v=>{const kid=/^c/.test(v),was=/^c/.test(o.model||'');o.model=v;if(kid!==was)o.h=kid?1.25:1.75});
       actionPanel(o)}
     for(const[txt,fn]of[['שכפל',dup],['מחק',del]]){const b=document.createElement('button');b.textContent=txt;b.onclick=fn;$('props').append(b)}}
   else $('props').textContent='בחרו פריט בתוכנית כדי לערוך אותו.';
@@ -270,7 +270,7 @@ let drag=null;
 const at=e=>{const r=e.currentTarget.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 pc.onpointerdown=e=>{pc.setPointerCapture(e.pointerId);const[sx,sy]=at(e),[x,y]=toW(sx,sy),prev=snap();
   if(tool==='wall'||tool==='measure'){draft={x1:x,y1:y,x2:x,y2:y};drag={m:tool,prev};return}
-  if(tool!=='select'){const o=item(tool,x,y,tool==='camera'?-Math.PI/2:0);sel=o.id;if(TYPES[o.type].small)o.elev=surfaceAt(o);commit(prev);setTool('select');if(o.type==='camera'){refresh();$('cam').value=o.id}refresh();return}
+  if(tool!=='select'){const kids=S.items.filter(i=>/^c/.test(i.model||'')).length,o=tool==='child'?item('actor',x,y,0,{model:'c'+(kids%4+1),h:1.25,name:'ילד/ה '+(kids+1)}):item(tool,x,y,tool==='camera'?-Math.PI/2:0);sel=o.id;if(TYPES[o.type].small)o.elev=surfaceAt(o);commit(prev);setTool('select');if(o.type==='camera'){refresh();$('cam').value=o.id}refresh();return}
   const s=byId(sel);if(s){const q=handle(s);if(Math.hypot(sx-q[0],sy-q[1])<14){drag={m:'rot',o:s,prev};return}}
   const hit=[...S.items].reverse().find(o=>{const p=pose(o),T=TYPES[o.type],c=Math.cos(p.r),n=Math.sin(p.r),dx=x-p.x,dy=y-p.y;return Math.abs(dx*c+dy*n)<=Math.max((o.w||T.w)/2,12/V.s)&&Math.abs(-dx*n+dy*c)<=Math.max((o.d||T.d)/2,12/V.s)});
   sel=hit?hit.id:null;if(hit){const p=pose(hit);drag={m:'move',o:hit,dx:p.x-x,dy:p.y-y,prev};if(hit.type==='camera')$('cam').value=hit.id}else drag={m:'pan',sx,sy,vx:V.x,vy:V.y,prev};refresh()};

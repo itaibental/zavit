@@ -18,9 +18,9 @@ const tex=async(u,color)=>{const t=await tl.loadAsync(u);t.flipY=false;if(color)
 const shadows=o=>o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;m.frustumCulled=false}});
 const loader=new GLTFLoader(),lib={};
 async function person(k){
-  const [g,bc,bn,hc,hn,hair]=await Promise.all([loader.loadAsync(`models/${k}.glb`),tex(`models/${k}_body.jpg`,1),tex(`models/${k}_body_n.jpg`),tex(`models/${k}_head.jpg`,1),tex(`models/${k}_head_n.jpg`),tex(`models/${k}_hair.png`,1)]);
+  const [g,bc,bn,hc,hn,hair]=await Promise.all([loader.loadAsync(`models/${k}.glb`),tex(`models/${k}_body.jpg`,1),tex(`models/${k}_body_n.jpg`),tex(`models/${k}_head.jpg`,1),tex(`models/${k}_head_n.jpg`),k[0]==='c'?null:tex(`models/${k}_hair.png`,1)]);
   g.scene.traverse(m=>{if(!m.isMesh)return;const fix=old=>{const n=old.name,o={name:n,roughness:.75,metalness:0,envMapIntensity:.45};
-      if(/opacity/i.test(n))Object.assign(o,{map:hair,alphaTest:.45,side:THREE.DoubleSide});else if(/head/i.test(n))Object.assign(o,{map:hc,normalMap:hn,roughness:.6});else Object.assign(o,{map:bc,normalMap:bn});
+      if(hair&&/opacity/i.test(n))Object.assign(o,{map:hair,alphaTest:.45,side:THREE.DoubleSide});else if(/head/i.test(n))Object.assign(o,{map:hc,normalMap:hn,roughness:.6});else Object.assign(o,{map:bc,normalMap:bn});
       return new THREE.MeshStandardMaterial(o)};
     m.material=Array.isArray(m.material)?m.material.map(fix):fix(m.material)});
   shadows(g.scene);lib[k]=g.scene}
@@ -39,7 +39,7 @@ function aim(bone,child,dir){bone.updateWorldMatrix(true,true);const a=child.get
   const delta=Q().setFromUnitVectors(a,dir.clone().normalize()),world=bone.getWorldQuaternion(Q()),parent=bone.parent.getWorldQuaternion(Q());
   bone.quaternion.copy(parent.invert().multiply(delta.multiply(world)))}
 function makePerson(key){const model=clone(lib[key]),bones={};
-  model.traverse(o=>{if(o.isBone||/^Bip01/.test(o.name))bones[o.name.replace(/[^a-z0-9]/gi,'').replace('Bip01','')]=o});
+  model.traverse(o=>{if(o.isBone||/^Bip0\d/.test(o.name))bones[o.name.replace(/[^a-z0-9]/gi,'').replace(/^Bip0\d/,'')]=o});
   model.updateMatrixWorld(true);
   const at=n=>bones[n].getWorldPosition(V()),f=at('LToe0').sub(at('LFoot'));const turn=Math.atan2(f.z,f.x);
   const box=new THREE.Box3().setFromObject(model,true),height=box.max.y-box.min.y;
@@ -67,7 +67,7 @@ function pose(h,posture,gesture,swing,time,look){const{bones:b,rest,inner}=h.use
   const yaw=gesture==='around'?Math.sin(time*1.6)*1.1:look;
   if(yaw){const head=b.Head,world=Q().setFromAxisAngle(d(0,1,0),-yaw).multiply(head.getWorldQuaternion(Q()));head.quaternion.copy(head.parent.getWorldQuaternion(Q()).invert().multiply(world))}
   h.updateMatrixWorld(true);
-  if(posture==='sit'){inner.position.y=.56-b.LThigh.getWorldPosition(V()).y;inner.position.x=-.05}
+  if(posture==='sit'){inner.position.y=(h.userData.height<1.45?.63:.56)-b.LThigh.getWorldPosition(V()).y;inner.position.x=-.05;const knee=b.LCalf.getWorldPosition(V()).x;const edge=h.userData.height<1.45?.5:.36;if(knee<edge)inner.position.x+=edge-knee}
   else if(posture==='floor')inner.position.y=.11-b.LThigh.getWorldPosition(V()).y;
   else if(posture==='crouch')inner.position.y=footRest-b.LFoot.getWorldPosition(V()).y;
   else if(posture==='lie'){inner.rotation.z=Math.PI/2;inner.position.set(h.userData.height/2,.14,0)}}
@@ -168,5 +168,5 @@ function render(target,W,H,S,cam,time,aspect,poseAt,actionFn,typeTable){
   renderer.setSize(W,H,false);renderer.render(scene,camera);
   target.getContext('2d').drawImage(renderer.domElement,0,0,W,H)}
 
-Promise.all([...['f1','f2','m1','m2'].map(person),...['chair','sofa','car'].map(prop)]).then(()=>{window.R3D={render};window.dispatchEvent(new Event('r3d'))})
+Promise.all([...['f1','f2','m1','m2','c1','c2','c3','c4'].map(person),...['chair','sofa','car'].map(prop)]).then(()=>{window.R3D={render};window.dispatchEvent(new Event('r3d'))})
   .catch(e=>{console.error(e);window.dispatchEvent(new CustomEvent('r3d',{detail:'error'}))});
