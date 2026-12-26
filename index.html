@@ -89,28 +89,32 @@ canvas{display:block;width:100%;border-radius:4px}
 <script>
 const $=id=>document.getElementById(id), TAU=Math.PI*2, KEY='zavit-scene-v1';
 const TYPES={actor:{n:'שחקן',c:'#d5533f',w:.5,d:.35,h:1.75},camera:{n:'מצלמה',c:'#0f6e64',w:.5,d:.35,h:1.5},light:{n:'תאורה',c:'#f2b705',w:.45,d:.45,h:2.2},
-table:{n:'שולחן',c:'#9a7248',w:1.4,d:.8,h:.75},chair:{n:'כיסא',c:'#7b6a55',w:.5,d:.5,h:.9},sofa:{n:'ספה',c:'#56708c',w:2,d:.85,h:.8},car:{n:'רכב',c:'#8c3f5d',w:4.3,d:1.8,h:1.45},tree:{n:'עץ',c:'#4d7a45',w:1.2,d:1.2,h:3.5}};
-const TOOLS=[['select','בחירה'],['wall','קיר'],['measure','מדידה'],...Object.entries(TYPES).map(([k,v])=>[k,'+ '+v.n])];
+table:{n:'שולחן',c:'#9a7248',w:1.4,d:.8,h:.75},chair:{n:'כיסא',c:'#7b6a55',w:.5,d:.5,h:.9},sofa:{n:'ספה',c:'#56708c',w:2,d:.85,h:.8},car:{n:'רכב',c:'#8c3f5d',w:4.3,d:1.8,h:1.45},tree:{n:'עץ',c:'#4d7a45',w:1.2,d:1.2,h:3.5},
+bed:{n:'מיטה',c:'#a7b4c9',w:2.1,d:1.6,h:1,g:'ריהוט',label:1},fridge:{n:'מקרר',c:'#aab4ba',w:.7,d:.72,h:1.8,g:'ריהוט',label:1},desk:{n:'שולחן כתיבה',c:'#8a6a48',w:.7,d:1.4,h:.75,g:'ריהוט'},shelf:{n:'כוננית',c:'#6f5137',w:.35,d:1,h:1.85,g:'ריהוט'},rug:{n:'שטיח',c:'#a9574a',w:2.4,d:1.7,h:.015,g:'ריהוט'},
+tv:{n:'טלוויזיה',c:'#30343c',w:.35,d:1.25,h:1.2,g:'אלקטרוניקה',label:1},radio:{n:'רדיו',c:'#b0793f',w:.14,d:.38,h:.34,g:'אלקטרוניקה',small:1,label:1},laptop:{n:'מחשב נייד',c:'#77808a',w:.26,d:.36,h:.24,g:'אלקטרוניקה',small:1},phone:{n:'טלפון',c:'#222831',w:.16,d:.08,h:.02,g:'אלקטרוניקה',small:1},
+lamp:{n:'מנורה',c:'#e8c46a',w:.45,d:.45,h:1.6,g:'פרופס',small:1},cup:{n:'כוס',c:'#d9dee2',w:.09,d:.09,h:.11,g:'פרופס',small:1},bottle:{n:'בקבוק',c:'#3f7f5a',w:.08,d:.08,h:.3,g:'פרופס',small:1},books:{n:'ערמת ספרים',c:'#7a3e48',w:.22,d:.3,h:.18,g:'פרופס',small:1},vase:{n:'עציץ',c:'#5e8a4c',w:.3,d:.3,h:.5,g:'פרופס',small:1},box:{n:'ארגז',c:'#b08d5b',w:.5,d:.5,h:.45,g:'פרופס',small:1},suitcase:{n:'מזוודה',c:'#465a78',w:.22,d:.48,h:.68,g:'פרופס',small:1},ball:{n:'כדור',c:'#d6603a',w:.24,d:.24,h:.24,g:'פרופס',small:1}};
+const TOOLS=[['select','בחירה'],['wall','קיר'],['measure','מדידה'],...Object.entries(TYPES).filter(([k,v])=>!v.g).map(([k,v])=>[k,'+ '+v.n])];
 let S,sel=null,tool='select',t=0,playing=false,V={s:55,x:0,y:0},draft=null,hist=[],future=[],recording=false;
 const uid=()=>Math.random().toString(36).slice(2,8);
 function item(type,x,y,r=0,extra={}){const n=S.items.filter(i=>i.type===type).length+1;
   const o={id:uid(),type,x,y,r,kf:[],name:TYPES[type].n+' '+n,h:TYPES[type].h,...extra};
+  if(type==='actor')Object.assign(o,{act:{posture:'stand',gesture:'none',look:''},acts:[],...extra});
   if(type==='camera')Object.assign(o,{focal:35,tilt:0,ap:2.8,name:'מצלמה '+'ABCDEFGH'[(n-1)%8],...extra});
   S.items.push(o);return o}
 function template(k){
   S={title:'סצנה חדשה',len:10,aspect:'2.39',tod:'day',items:[],walls:[],shots:[]};
   const W=(a,b,c,d)=>S.walls.push({x1:a,y1:b,x2:c,y2:d});
   if(k==='studio'){S.title='ראיון אולפן';W(-4,-3,4,-3);W(-4,-3,-4,3);W(4,-3,4,3);
-    item('chair',-.95,-.55,.35);item('chair',.95,-.55,2.79);item('actor',-.95,-.55,.35,{name:'מראיינת',model:'f1',pose:'sit'});item('actor',.95,-.55,2.79,{name:'אורח',model:'m1',pose:'sit'});item('table',0,-.5,0,{w:.6,h:.6});item('sofa',0,-2.4);
+    item('chair',-.95,-.55,.35);item('chair',.95,-.55,2.79);item('actor',-.95,-.55,.35,{name:'מראיינת',model:'f1',act:{posture:'sit',gesture:'talk'}});item('actor',.95,-.55,2.79,{name:'אורח',model:'m1',act:{posture:'sit',gesture:'none'}});item('table',0,-.5,0,{w:.6,h:.6});item('sofa',0,-2.4);
     item('camera',0,2.9,-Math.PI/2,{focal:28,h:1.25,tilt:-6});item('camera',-2,1.8,-.99,{focal:50,h:1.25,tilt:-3});item('light',-2.7,1.6,-.75,{name:'אור מפתח'});item('light',2.7,1.6,-2.4,{name:'אור מילוי'});item('light',2.6,-2.3,2.45,{name:'אור אחורי'});item('tree',-3.2,-2.2,0,{h:1.8,w:.7,d:.7})}
   if(k==='filmset'){S.title='סט קולנועי';S.tod='gold';S.len=10;W(-4,-3,3.5,-3);W(-4,-3,-4,1.5);
     item('sofa',-.6,-2.2);item('table',-.6,-.9,0,{w:1,h:.45});item('chair',1.5,-.7,2.7);
-    item('actor',1.5,-.7,2.7,{name:'דניאל',model:'m2',pose:'sit'});item('actor',-1.3,-.3,.2,{name:'מאיה',model:'f2',pose:'stand'});
+    item('actor',1.5,-.7,2.7,{name:'דניאל',model:'m2',act:{posture:'sit',gesture:'none'}});item('actor',-1.3,-.3,.2,{name:'מאיה',model:'f2',act:{posture:'stand',gesture:'talk'}});
     item('tree',-3.3,-2.3,0,{h:2,w:.8,d:.8});
     item('light',-3,2.4,-.75,{name:'אור מפתח'});item('light',3.4,1.4,-2.6,{name:'אור מילוי'});item('light',2.8,-2.4,2.6,{name:'אור אחורי'});
     const c=item('camera',0,4.6,-Math.PI/2,{focal:35,h:1.35,tilt:-4,name:'מצלמה A'});c.kf=[{t:0,x:0,y:4.6,r:-Math.PI/2},{t:10,x:0,y:3,r:-Math.PI/2}]}
   if(k==='dialog'){S.title='דיאלוג בחדר';S.tod='gold';W(-3,-3,3,-3);W(-3,-3,-3,3);W(3,-3,3,3);
-    item('table',0,0);item('chair',-1,0);item('chair',1,0,Math.PI);item('actor',-1,0,0,{name:'מאיה',model:'f2',pose:'sit'});item('actor',1,0,Math.PI,{name:'דניאל',model:'m2',pose:'sit'});
+    item('table',0,0);item('chair',-1,0);item('chair',1,0,Math.PI);item('actor',-1,0,0,{name:'מאיה',model:'f2',act:{posture:'sit',gesture:'none'}});item('actor',1,0,Math.PI,{name:'דניאל',model:'m2',act:{posture:'sit',gesture:'none'}});
     item('camera',-2,1.6,-.5,{focal:50,h:1.25});item('camera',2,1.6,-2.65,{focal:50,h:1.25});item('light',0,-2.6,1.57)}
   if(k==='street'){S.title='מעבר רחוב';S.len=8;
     const a=item('actor',-4,0,0,{name:'עוברת אורח'});a.kf=[{t:0,x:-4,y:0,r:0},{t:8,x:4,y:0,r:0}];
@@ -121,7 +125,7 @@ const snap=()=>JSON.stringify(S);
 function commit(prev){if(prev!==snap()){hist.push(prev);if(hist.length>80)hist.shift();future=[];persist()}}
 function change(fn){const p=snap();fn();commit(p);refresh()}
 function persist(){try{localStorage.setItem(KEY,snap())}catch(e){}}
-function valid(o){const num=Number.isFinite;return o&&Array.isArray(o.items)&&Array.isArray(o.walls)&&Array.isArray(o.shots)&&num(o.len)&&o.items.every(i=>TYPES[i.type]&&num(i.x)&&num(i.y)&&num(i.r)&&Array.isArray(i.kf))&&o.shots.every(s=>String(s.img).startsWith('data:image/'))}
+function valid(o){const num=Number.isFinite;return o&&Array.isArray(o.items)&&Array.isArray(o.walls)&&Array.isArray(o.shots)&&num(o.len)&&o.items.every(i=>TYPES[i.type]&&(!i.acts||Array.isArray(i.acts)&&i.acts.every(k=>Number.isFinite(k.t)))&&num(i.x)&&num(i.y)&&num(i.r)&&Array.isArray(i.kf))&&o.shots.every(s=>String(s.img).startsWith('data:image/'))}
 function pose(o,time=t){const k=o.kf;if(!k.length)return o;if(time<=k[0].t)return k[0];
   for(let i=1;i<k.length;i++)if(time<=k[i].t){const a=k[i-1],b=k[i],u=(time-a.t)/(b.t-a.t||1),e=u*u*(3-2*u);let dr=((b.r-a.r)%TAU+TAU*1.5)%TAU-Math.PI;return{x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e,r:a.r+dr*e}}
   return k[k.length-1]}
@@ -129,6 +133,10 @@ function setPose(o,p){const c=pose(o),n={x:c.x,y:c.y,r:c.r,...p};
   if(!o.kf.length){Object.assign(o,n);return}
   const at=Math.round(t*20)/20,f=o.kf.find(k=>Math.abs(k.t-at)<.04);
   if(f)Object.assign(f,n);else{o.kf.push({t:at,...n});o.kf.sort((a,b)=>a.t-b.t)}}
+const POSTURES=[['stand','עומד/ת'],['sit','יושב/ת על כיסא'],['floor','יושב/ת על הרצפה'],['crouch','כורע/ת'],['lie','שוכב/ת'],['walk','הולך/ת'],['run','רץ/ה']];
+const GESTURES=[['none','בלי'],['talk','מדבר/ת'],['wave','מנופף/ת'],['point','מצביע/ה'],['clap','מוחא/ת כפיים'],['hand','מרים/ה יד'],['raise','מרים/ה שתי ידיים'],['around','מסתכל/ת סביב']];
+function baseAction(o){return{posture:o.pose||(!o.act&&o.h<1.45?'sit':'stand'),gesture:'none',look:'',...o.act}}
+function actionAt(o,time){let a=baseAction(o);for(const k of o.acts||[])if(k.t<=time+.001)a=k;return a}
 const byId=id=>S.items.find(i=>i.id===id);
 const cams=()=>S.items.filter(i=>i.type==='camera');
 const activeCam=()=>cams().find(c=>c.id===$('cam').value)||cams()[0];
@@ -148,7 +156,7 @@ function drawPlan(){const d=size(pc),w=pc.clientWidth,h=pc.clientHeight,ink=css(
   for(const l of S.walls)line(px,toS(l.x1,l.y1),toS(l.x2,l.y2),ink,Math.max(4,V.s*.12));
   const ac=S.items.filter(i=>i.type==='actor');
   if(ac.length>1){const a=pose(ac[0]),b=pose(ac[1]),dx=b.x-a.x,dy=b.y-a.y;line(px,toS(a.x-dx*3,a.y-dy*3),toS(b.x+dx*3,b.y+dy*3),'#c98a00',1.5,[8,6])}
-  for(const o of S.items){const p=pose(o),T=TYPES[o.type],[sx,sy]=toS(p.x,p.y),W=(o.w||T.w)*V.s,D=(o.d||T.d)*V.s;
+  for(const o of [...S.items].sort((a,b)=>(a.type!=='rug')-(b.type!=='rug')||!!TYPES[a.type].small-!!TYPES[b.type].small)){const p=pose(o),T=TYPES[o.type],[sx,sy]=toS(p.x,p.y),W=(o.w||T.w)*V.s,D=(o.d||T.d)*V.s;
     if(o.kf.length>1){px.beginPath();o.kf.forEach((k,i)=>px[i?'lineTo':'moveTo'](...toS(k.x,k.y)));px.strokeStyle=T.c;px.lineWidth=1.5;px.setLineDash([4,4]);px.stroke();px.setLineDash([]);for(const k of o.kf){const q=toS(k.x,k.y);px.fillStyle=T.c;px.fillRect(q[0]-3,q[1]-3,6,6)}}
     px.save();px.translate(sx,sy);px.rotate(p.r);
     if(o.type==='camera'||o.type==='light'){const a=o.type==='camera'?hfov(o.focal)/2:.5,R=(o.type==='camera'?5:2.5)*V.s;px.beginPath();px.moveTo(0,0);px.arc(0,0,R,-a,a);px.closePath();px.fillStyle=T.c+(activeCam()===o?'38':'1c');px.fill()}
@@ -160,7 +168,7 @@ function drawPlan(){const d=size(pc),w=pc.clientWidth,h=pc.clientHeight,ink=css(
     if(sel===o.id){px.strokeStyle=ink;px.lineWidth=1.5;px.strokeRect(-W/2-4,-D/2-4,W+8,D+8)}
     px.restore();
     if(sel===o.id){const q=handle(o);line(px,[sx,sy],q,ink,1);px.beginPath();px.arc(...q,7,0,TAU);px.fillStyle='#f2b705';px.fill();px.stroke()}
-    if(['actor','camera'].includes(o.type)||sel===o.id)text(px,o.name+(o.type==='camera'?` · ${o.focal}mm`:''),sx,sy+Math.max(D,W)/2+16,ink)}
+    if(['actor','camera'].includes(o.type)||T.label||sel===o.id)text(px,o.name+(o.type==='camera'?` · ${o.focal}mm`:''),sx,sy+Math.max(D,W)/2+16,ink)}
   if(draft){const a=toS(draft.x1,draft.y1),b=toS(draft.x2,draft.y2);line(px,a,b,'#c98a00',3);text(px,Math.hypot(draft.x2-draft.x1,draft.y2-draft.y1).toFixed(2)+' מ׳',(a[0]+b[0])/2,(a[1]+b[1])/2-8,ink,'700 14px Assistant')}
 }
 function handle(o){const p=pose(o),[x,y]=toS(p.x,p.y),R=Math.max((o.w||TYPES[o.type].w)*V.s/2+18,30);return[x+Math.cos(p.r)*R,y+Math.sin(p.r)*R]}
@@ -168,7 +176,7 @@ function handle(o){const p=pose(o),[x,y]=toS(p.x,p.y),R=Math.max((o.w||TYPES[o.t
 const vc=$('view');
 function shade(hex,m){const n=parseInt(hex.slice(1),16),L={day:[1,1,1],gold:[1.12,.88,.62],night:[.32,.4,.62]}[S.tod];return'rgb('+[n>>16,n>>8&255,n&255].map((v,i)=>Math.min(255,v*m*L[i])|0)+')'}
 function render(c,W,H,cam,time){const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);
-  if(cam&&window.R3D){R3D.render(c,W,H,S,cam,time,Number($('aspect').value),pose);return}
+  if(cam&&window.R3D){R3D.render(c,W,H,S,cam,time,Number($('aspect').value),pose,actionAt,TYPES);return}
   if(!cam){g.fillStyle='#111';g.fillRect(0,0,W,H);text(g,'הוסיפו מצלמה כדי לראות פריים',W/2,H/2,'#ccc','600 16px Assistant');return}
   const p=pose(cam,time),ct=Math.cos(cam.tilt*Math.PI/180),st=Math.sin(cam.tilt*Math.PI/180),F=W*cam.focal/24.9*(Number($('aspect').value)<1?1.8:1),co=Math.cos(p.r),si=Math.sin(p.r);
   const toC=([x,y,z])=>{const dx=x-p.x,dy=y-p.y,dep=dx*co+dy*si,side=-dx*si+dy*co,up=z-cam.h;return[side,up*ct-dep*st,dep*ct+up*st]};
@@ -213,16 +221,29 @@ function draw(){drawPlan();drawView();checks();$('time').value=t;$('clock').text
 function field(label,value,attrs,on){const l=document.createElement('label');l.textContent=label;const i=document.createElement('input');Object.assign(i,attrs);i.value=value;i.id='f-'+label;
   i.onchange=()=>{const v=i.type==='number'?parseFloat(i.value):i.value;if(i.type==='number'&&!(v>=+i.min&&v<=+i.max)){i.value=value;return}change(()=>on(v))};l.append(i);$('props').append(l)}
 function choice(label,value,opts,on){const l=document.createElement('label');l.textContent=label;const s=document.createElement('select');s.id='f-'+label;s.append(...opts.map(([v,n])=>new Option(n,v)));s.value=value;s.onchange=()=>change(()=>on(s.value));l.append(s);$('props').append(l)}
+function actionPanel(o){const now=Math.round(t*10)/10,acts=o.acts||[],cur=actionAt(o,t),active=acts.filter(k=>k.t<=t+.001).pop();
+  const head=document.createElement('b');head.className='full';head.textContent=active?`מה הדמות עושה (החל מ־${active.t} ש׳)`:'מה הדמות עושה (מההתחלה)';$('props').append(head);
+  const set=(key,v)=>{if(!o.act&&!o.pose&&o.h<1.45)o.h=1.75;const base=baseAction(o);const k=(o.acts||[]).filter(k=>k.t<=t+.001).pop();if(k)k[key]=v;else o.act={...base,[key]:v};if(!o.act)o.act=base};
+  choice('תנוחה',cur.posture,POSTURES,v=>set('posture',v));
+  choice('פעולה',cur.gesture,GESTURES,v=>set('gesture',v));
+  choice('מסתכל/ת על',cur.look,[['','ישר קדימה'],...S.items.filter(x=>x!==o&&['actor','camera'].includes(x.type)).map(x=>[x.id,x.name])],v=>set('look',v));
+  const add=document.createElement('button');add.className='full';add.textContent=`+ שינוי פעולה החל מ־${now} ש׳`;
+  add.onclick=()=>{if(now<=0){say('הזיזו קודם את ציר הזמן לרגע שבו הפעולה משתנה');return}change(()=>{const a=actionAt(o,now);o.act=o.act||baseAction(o);o.acts=(o.acts||[]).filter(k=>k.t!==now).concat({t:now,posture:a.posture,gesture:a.gesture,look:a.look}).sort((x,y)=>x.t-y.t)})};
+  $('props').append(add);
+  const name=(list,v)=>(list.find(x=>x[0]===v)||list[0])[1];
+  for(const k of acts){const row=document.createElement('div');row.className='bar full';const go=document.createElement('button');go.textContent=`${k.t} ש׳: ${name(POSTURES,k.posture)}, ${name(GESTURES,k.gesture)}`;go.onclick=()=>{t=k.t;refresh()};
+    const rm=document.createElement('button');rm.textContent='מחק';rm.onclick=()=>change(()=>o.acts=o.acts.filter(x=>x!==k));row.append(go,rm);$('props').append(row)}}
 function refresh(){
   const cs=cams(),cur=$('cam').value;$('cam').replaceChildren(...cs.map(c=>new Option(c.name,c.id)));if(cs.some(c=>c.id===cur))$('cam').value=cur;
-  $('title').value=S.title;$('len').value=S.len;$('time').max=S.len;$('aspect').value=S.aspect;$('tod').value=S.tod;
+  $('title').value=S.title;$('len').value=S.len;$('time').max=S.len;$('time').value=t;$('aspect').value=S.aspect;$('tod').value=S.tod;
   const o=byId(sel);$('props').replaceChildren();$('selName').textContent=o?o.name:'פרטים';
-  if(o){field('שם',o.name,{type:'text'},v=>o.name=v);field('גובה (מ׳)',o.h,{type:'number',step:.05,min:.1,max:10},v=>o.h=v);
+  if(o){field('שם',o.name,{type:'text'},v=>o.name=v);field('גובה (מ׳)',o.h,{type:'number',step:.01,min:.01,max:10},v=>o.h=v);
     field('כיוון (°)',Math.round(pose(o).r*180/Math.PI),{type:'number',step:5,min:-720,max:720},v=>setPose(o,{r:v*Math.PI/180}));
     if(o.type==='camera'){field('עדשה (מ״מ)',o.focal,{type:'number',min:12,max:200},v=>o.focal=v);field('טילט (°)',o.tilt,{type:'number',min:-60,max:60},v=>o.tilt=v);field('צמצם (T)',o.ap,{type:'number',step:.1,min:1,max:22},v=>o.ap=v)}
+    if(!['actor','camera','light'].includes(o.type))field('מעל הרצפה (מ׳)',o.elev||0,{type:'number',step:.05,min:0,max:5},v=>o.elev=v);
     if(o.type==='actor'){const i=S.items.filter(x=>x.type==='actor').indexOf(o);
       choice('דמות',o.model||['f1','m1','f2','m2'][i%4],[['f1','אישה 1'],['f2','אישה 2'],['m1','גבר 1'],['m2','גבר 2']],v=>o.model=v);
-      choice('תנוחה',o.pose||(o.h<1.45?'sit':'stand'),[['stand','עומד/ת'],['sit','יושב/ת']],v=>{o.pose=v;if(v==='stand'&&o.h<1.45)o.h=1.75})}
+      actionPanel(o)}
     for(const[txt,fn]of[['שכפל',dup],['מחק',del]]){const b=document.createElement('button');b.textContent=txt;b.onclick=fn;$('props').append(b)}}
   else $('props').textContent='בחרו פריט בתוכנית כדי לערוך אותו.';
   $('keys').replaceChildren(...(o?o.kf:[]).map(k=>{const i=document.createElement('i');i.style.left=(k.t/S.len*100)+'%';return i}));
@@ -238,13 +259,18 @@ function renderShots(){$('shots').replaceChildren(...S.shots.map((s,n)=>{const d
 /* actions */
 function del(){if(byId(sel))change(()=>{S.items=S.items.filter(i=>i.id!==sel);sel=null})}
 function dup(){const o=byId(sel);if(o)change(()=>{const c=JSON.parse(JSON.stringify(o));c.id=uid();c.name+=' (עותק)';c.x+=.6;c.y+=.6;c.kf.forEach(k=>{k.x+=.6;k.y+=.6});S.items.push(c);sel=c.id})}
-function setTool(k){tool=k;draft=null;[...$('tools').children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));draw()}
+function setTool(k){tool=k;draft=null;const ps=$('propTool');if(ps&&!TYPES[k]?.g)ps.value='';[...$('tools').children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));draw()}
 for(const[k,n]of TOOLS){const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.onclick=()=>setTool(k);$('tools').append(b)}
+{const s=document.createElement('select');s.id='propTool';s.setAttribute('aria-label','הוספת אביזר');s.append(new Option('+ אביזר…',''));
+  for(const g of['ריהוט','אלקטרוניקה','פרופס']){const og=document.createElement('optgroup');og.label=g;for(const[k,v]of Object.entries(TYPES))if(v.g===g)og.append(new Option(v.n,k));s.append(og)}
+  s.onchange=()=>{if(s.value){setTool(s.value);say('לחצו בתוכנית כדי להניח')}};$('tools').append(s)}
+function surfaceAt(o){let top=0;for(const s of S.items){if(s===o||!['table','desk','fridge','shelf','bed','box'].includes(s.type))continue;const p=pose(s),q=pose(o),c=Math.cos(p.r),n=Math.sin(p.r),dx=q.x-p.x,dy=q.y-p.y,T=TYPES[s.type];
+    if(Math.abs(dx*c+dy*n)<=(s.w||T.w)/2&&Math.abs(-dx*n+dy*c)<=(s.d||T.d)/2)top=Math.max(top,(s.type==='bed'?s.h*.56:s.h)+(s.elev||0))}return +top.toFixed(3)}
 let drag=null;
 const at=e=>{const r=e.currentTarget.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 pc.onpointerdown=e=>{pc.setPointerCapture(e.pointerId);const[sx,sy]=at(e),[x,y]=toW(sx,sy),prev=snap();
   if(tool==='wall'||tool==='measure'){draft={x1:x,y1:y,x2:x,y2:y};drag={m:tool,prev};return}
-  if(tool!=='select'){const o=item(tool,x,y,tool==='camera'?-Math.PI/2:0);sel=o.id;commit(prev);setTool('select');if(o.type==='camera'){refresh();$('cam').value=o.id}refresh();return}
+  if(tool!=='select'){const o=item(tool,x,y,tool==='camera'?-Math.PI/2:0);sel=o.id;if(TYPES[o.type].small)o.elev=surfaceAt(o);commit(prev);setTool('select');if(o.type==='camera'){refresh();$('cam').value=o.id}refresh();return}
   const s=byId(sel);if(s){const q=handle(s);if(Math.hypot(sx-q[0],sy-q[1])<14){drag={m:'rot',o:s,prev};return}}
   const hit=[...S.items].reverse().find(o=>{const p=pose(o),T=TYPES[o.type],c=Math.cos(p.r),n=Math.sin(p.r),dx=x-p.x,dy=y-p.y;return Math.abs(dx*c+dy*n)<=Math.max((o.w||T.w)/2,12/V.s)&&Math.abs(-dx*n+dy*c)<=Math.max((o.d||T.d)/2,12/V.s)});
   sel=hit?hit.id:null;if(hit){const p=pose(hit);drag={m:'move',o:hit,dx:p.x-x,dy:p.y-y,prev};if(hit.type==='camera')$('cam').value=hit.id}else drag={m:'pan',sx,sy,vx:V.x,vy:V.y,prev};refresh()};
@@ -254,7 +280,7 @@ pc.onpointermove=e=>{if(!drag)return;const[sx,sy]=at(e),[x,y]=toW(sx,sy);
   else if(drag.m==='rot'){const p=pose(drag.o);setPose(drag.o,{r:Math.atan2(y-p.y,x-p.x)})}
   else{draft.x2=x;draft.y2=y}draw()};
 pc.onpointerup=pc.onpointercancel=()=>{if(!drag)return;if(drag.m==='wall'){if(Math.hypot(draft.x2-draft.x1,draft.y2-draft.y1)>.2)S.walls.push(draft);draft=null}
-  commit(drag.prev);drag=null;refresh()};
+  if(drag.m==='move'&&TYPES[drag.o.type].small&&JSON.stringify(S)!==drag.prev)drag.o.elev=surfaceAt(drag.o);commit(drag.prev);drag=null;refresh()};
 pc.addEventListener('wheel',e=>{e.preventDefault();V.s=Math.max(15,Math.min(160,V.s*(e.deltaY<0?1.12:.89)));draw()},{passive:false});
 let look=null;
 vc.onpointerdown=e=>{const c=activeCam();if(!c)return;vc.setPointerCapture(e.pointerId);look={x:e.clientX,y:e.clientY,r:pose(c).r,tl:c.tilt,c,prev:snap()}};
