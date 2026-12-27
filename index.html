@@ -21,8 +21,20 @@ header{padding:10px 16px}header .sp{flex:1}
 main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;padding:0 16px 16px}
 section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
 canvas{display:block;width:100%;border-radius:4px}
-#plan{height:520px;background:var(--plan);touch-action:none;margin-top:8px}
-#view{background:#000;aspect-ratio:2.39;touch-action:none}
+#plan{height:520px;background:var(--plan);touch-action:none;border-radius:3px}
+.planframe{margin-top:8px;padding:12px;background:#0f1d45;border-radius:10px;box-shadow:inset 0 0 0 2px #3a4f8f,0 2px 8px #0f1d4540}
+.monitor{margin-top:8px;padding:6px 14px 10px;border-radius:16px;background:linear-gradient(#3a3d40,#17191b 40%,#0d0e0f);box-shadow:inset 0 1px 0 #6a6e72,0 6px 16px #0005;color:#cfd3d6;font:600 11px/1.3 ui-monospace,Consolas,monospace}
+.mon-name{display:flex;justify-content:space-between;align-items:center;letter-spacing:.18em;padding:2px 4px 6px;color:#9aa0a5}
+.mon-name i{width:34px;height:7px;border-radius:4px;background:#4a1613}.monitor.live .mon-name i{background:#ff3b30;box-shadow:0 0 8px #ff3b30}
+.screen{background:#000;border:2px solid #000;border-radius:4px;box-shadow:0 0 0 1px #55595d}
+.osd{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center;padding:4px 8px;min-height:24px;font-variant-numeric:tabular-nums}
+.monitor.nodata .osd{visibility:hidden}.monitor.live #oRec{color:#ff3b30}
+.bat{width:24px;height:11px;border:1px solid #cfd3d6;border-radius:2px;padding:1px}.bat u{display:block;width:70%;height:100%;background:#6fdc7a}
+.mon-keys{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding-top:9px}
+.mon-keys button{font:700 10px ui-monospace,Consolas,monospace;letter-spacing:.1em;background:#26292c;color:#cfd3d6;border:1px solid #54595e;padding:3px 9px}
+.mon-keys button.on{background:#f2b705;color:#17201d;border-color:#f2b705}
+.mon-keys i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#777c81,#1c1e20 70%);margin-left:6px}
+#view{background:#000;aspect-ratio:2.39;touch-action:none;margin:0 auto;border-radius:0}
 .col{display:flex;flex-direction:column;gap:12px;min-width:0}
 .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .fields label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:2px}
@@ -57,7 +69,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
   <section>
     <div class="bar" style="margin-bottom:8px"><label for="title"><b>שם הסצנה</b></label><input id="title" style="flex:1;min-width:140px"><button id="planPng">צלם תוכנית (PNG)</button><span id="dims" class="num"></span></div>
     <div class="bar" id="tools"></div>
-    <canvas id="plan" aria-label="תוכנית רצפה"></canvas>
+    <div class="planframe"><canvas id="plan" aria-label="תוכנית רצפה"></canvas></div>
     <p class="hint">גרירה מזיזה. העיגול הצהוב מסובב. קיר: גוררים אותו להזזה, או את הנקודות בקצוות לשינוי צורה (Alt מנתק מהקירות הסמוכים). גרירת רקע מזיזה את המפה, גלגלת מקרבת. Delete מוחק, Ctrl+D משכפל, רווח מנגן.</p>
     <div id="checks" role="status"></div>
   </section>
@@ -66,8 +78,16 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
       <div class="bar"><h2 style="margin:0">כוונת</h2><select id="cam" aria-label="מצלמה פעילה"></select><select id="rig" aria-label="סוג מצלמה"></select>
         <select id="aspect" aria-label="יחס מסך"><option value="2.39">2.39:1</option><option value="1.85">1.85:1</option><option value="1.7778">16:9</option><option value="1.3333">4:3</option><option value="0.5625">9:16</option></select>
         <select id="tod" aria-label="שעה ביום"><option value="day">יום</option><option value="gold">שעת זהב</option><option value="night">לילה</option></select>
-        <span id="info" class="num"></span></div>
-      <canvas id="view" style="margin:8px auto 0" aria-label="תצוגת המצלמה"></canvas>
+        <button id="night" aria-pressed="false">🌙 מצב לילה</button><span id="info" class="num"></span></div>
+      <div class="monitor" dir="ltr">
+        <div class="mon-name"><span>ZAVIT · CINEMA MONITOR</span><i id="tally"></i></div>
+        <div class="screen">
+          <div class="osd"><b id="oRec">STBY</b><span id="oTc">00:00:00:00</span><span id="oCam"></span><span id="oFmt"></span><span class="bat"><u></u></span></div>
+          <canvas id="view" aria-label="תצוגת המצלמה"></canvas>
+          <div class="osd"><span id="oLens"></span><span id="oStop"></span><span>24 FPS</span><span>180°</span><span>ISO 800</span><span id="oWb"></span><span id="oDist"></span></div>
+        </div>
+        <div class="mon-keys"><button data-ov="grid" class="on">GRID</button><button data-ov="safe">SAFE</button><button data-ov="cross">CENTER</button><button data-ov="data" class="on">DATA</button><i></i><i></i></div>
+      </div>
       <p class="hint">גלגלת: כניסה ויציאה מהפריים. Shift+גלגלת: החלפת עדשה. גרירה שמאלית: פאן וטילט. גרירה ימנית: הזזת המצלמה לצדדים, למעלה ולמטה. <span id="load">טוען מודלים…</span></p>
       <p class="hint">מודלים: דמויות <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a> (MIT) · כיסא Sheen Chair (CC0) · ספה Glam Velvet Sofa ורכב Car Concept, מתוך <a href="https://github.com/KhronosGroup/glTF-Sample-Assets">Khronos glTF Sample Assets</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), בהקטנה.</p>
     </section>
@@ -112,7 +132,7 @@ table:{n:'שולחן',c:'#9a7248',w:1.4,d:.8,h:.75},chair:{n:'כיסא',c:'#7b6a
 bed:{n:'מיטה',c:'#a7b4c9',w:2.1,d:1.6,h:1,g:'ריהוט',label:1},fridge:{n:'מקרר',c:'#aab4ba',w:.7,d:.72,h:1.8,g:'ריהוט',label:1},desk:{n:'שולחן כתיבה',c:'#8a6a48',w:.7,d:1.4,h:.75,g:'ריהוט'},shelf:{n:'כוננית',c:'#6f5137',w:.35,d:1,h:1.85,g:'ריהוט'},rug:{n:'שטיח',c:'#a9574a',w:2.4,d:1.7,h:.015,g:'ריהוט'},
 tv:{n:'טלוויזיה',c:'#30343c',w:.35,d:1.25,h:1.2,g:'אלקטרוניקה',label:1},radio:{n:'רדיו',c:'#b0793f',w:.14,d:.38,h:.34,g:'אלקטרוניקה',small:1,label:1},laptop:{n:'מחשב נייד',c:'#77808a',w:.26,d:.36,h:.24,g:'אלקטרוניקה',small:1},phone:{n:'טלפון',c:'#222831',w:.16,d:.08,h:.02,g:'אלקטרוניקה',small:1},
 lamp:{n:'מנורה',c:'#e8c46a',w:.45,d:.45,h:1.6,g:'פרופס',small:1},cup:{n:'כוס',c:'#d9dee2',w:.09,d:.09,h:.11,g:'פרופס',small:1},bottle:{n:'בקבוק',c:'#3f7f5a',w:.08,d:.08,h:.3,g:'פרופס',small:1},books:{n:'ערמת ספרים',c:'#7a3e48',w:.22,d:.3,h:.18,g:'פרופס',small:1},vase:{n:'עציץ',c:'#5e8a4c',w:.3,d:.3,h:.5,g:'פרופס',small:1},box:{n:'ארגז',c:'#b08d5b',w:.5,d:.5,h:.45,g:'פרופס',small:1},suitcase:{n:'מזוודה',c:'#465a78',w:.22,d:.48,h:.68,g:'פרופס',small:1},ball:{n:'כדור',c:'#d6603a',w:.24,d:.24,h:.24,g:'פרופס',small:1}};
-const TOOLS=[['select','בחירה'],['wall','קיר'],['door','+ דלת'],['measure','מדידה'],...Object.entries(TYPES).filter(([k,v])=>!v.g).flatMap(([k,v])=>k==='actor'?[[k,'+ '+v.n],['child','+ ילד/ה']]:[[k,'+ '+v.n]])];
+const TOOLS=[['select','בחירה'],['wall','קיר'],['door','+ דלת'],['art','+ תלייה על קיר'],['measure','מדידה'],...Object.entries(TYPES).filter(([k,v])=>!v.g).flatMap(([k,v])=>k==='actor'?[[k,'+ '+v.n],['child','+ ילד/ה']]:[[k,'+ '+v.n]])];
 let S,sel=null,tool='select',t=0,playing=false,V={s:55,x:0,y:0},draft=null,hist=[],future=[],recording=false;
 const uid=()=>Math.random().toString(36).slice(2,8);
 function item(type,x,y,r=0,extra={}){const n=S.items.filter(i=>i.type===type).length+1;
@@ -143,8 +163,8 @@ function template(k){
 const snap=()=>JSON.stringify(S);
 function commit(prev){if(prev!==snap()){hist.push(prev);if(hist.length>80)hist.shift();future=[];persist()}}
 function change(fn){const p=snap();fn();commit(p);refresh()}
-function persist(){try{localStorage.setItem(KEY,snap())}catch(e){}}
-function valid(o){const num=Number.isFinite;return o&&(!o.size||num(o.size.w)&&num(o.size.h))&&Array.isArray(o.items)&&Array.isArray(o.walls)&&Array.isArray(o.shots)&&num(o.len)&&o.walls.every(w=>[w.x1,w.y1,w.x2,w.y2].every(num)&&(!w.doors||Array.isArray(w.doors)&&w.doors.every(d=>num(d.u)&&num(d.w)&&num(d.open))))&&o.items.every(i=>TYPES[i.type]&&(!i.acts||Array.isArray(i.acts)&&i.acts.every(k=>Number.isFinite(k.t)))&&num(i.x)&&num(i.y)&&num(i.r)&&Array.isArray(i.kf))&&o.shots.every(s=>String(s.img).startsWith('data:image/'))}
+function persist(){try{localStorage.setItem(KEY,snap())}catch(e){say('אין מקום לשמירה אוטומטית בדפדפן. שמרו לקובץ')}}
+function valid(o){const num=Number.isFinite;return o&&(!o.size||num(o.size.w)&&num(o.size.h))&&Array.isArray(o.items)&&Array.isArray(o.walls)&&Array.isArray(o.shots)&&num(o.len)&&o.walls.every(w=>[w.x1,w.y1,w.x2,w.y2].every(num)&&(!w.art||Array.isArray(w.art)&&w.art.every(a=>DECOR.hasOwnProperty(a.kind)&&[a.u,a.w,a.h,a.y].every(num)&&(!a.img||String(a.img).startsWith('data:image/'))))&&(!w.doors||Array.isArray(w.doors)&&w.doors.every(d=>num(d.u)&&num(d.w)&&num(d.open))))&&o.items.every(i=>TYPES[i.type]&&(!i.acts||Array.isArray(i.acts)&&i.acts.every(k=>Number.isFinite(k.t)))&&num(i.x)&&num(i.y)&&num(i.r)&&Array.isArray(i.kf))&&o.shots.every(s=>String(s.img).startsWith('data:image/'))}
 function pose(o,time=t){const k=o.kf;if(!k.length)return o;if(time<=k[0].t)return k[0];
   for(let i=1;i<k.length;i++)if(time<=k[i].t){const a=k[i-1],b=k[i],u=(time-a.t)/(b.t-a.t||1),e=u*u*(3-2*u);let dr=((b.r-a.r)%TAU+TAU*1.5)%TAU-Math.PI;return{x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e,r:a.r+dr*e}}
   return k[k.length-1]}
@@ -181,12 +201,16 @@ function drawPlan(){const d=size(pc),w=pc.clientWidth,h=pc.clientHeight,ink=css(
   drawWalls(ink);
   const ac=S.items.filter(i=>i.type==='actor');
   if(ac.length>1){const a=pose(ac[0]),b=pose(ac[1]),dx=b.x-a.x,dy=b.y-a.y;line(px,toS(a.x-dx*3,a.y-dy*3),toS(b.x+dx*3,b.y+dy*3),'#c98a00',1.5,[8,6])}
+  for(const o of S.items.filter(i=>i.type==='light')){const p=pose(o);px.save();px.translate(...toS(p.x,p.y));px.rotate(p.r);
+    if(o.type==='light'&&o.on!==false){const a=Math.min(1.45,(o.beam??86)*Math.PI/360),R=(S.tod==='night'?3.4:2.5)*V.s,gr=px.createRadialGradient(0,0,0,0,0,R),col=o.color||'#ffd27a';
+      gr.addColorStop(0,col+(S.tod==='night'?'cc':'66'));gr.addColorStop(1,col+'00');px.beginPath();px.moveTo(0,0);px.arc(0,0,R,-a,a);px.closePath();px.fillStyle=gr;px.fill()}
+    px.restore()}
   for(const o of [...S.items].sort((a,b)=>(a.type!=='rug')-(b.type!=='rug')||!!TYPES[a.type].small-!!TYPES[b.type].small)){const p=pose(o),T=TYPES[o.type],[sx,sy]=toS(p.x,p.y),W=(o.w||T.w)*V.s,D=(o.d||T.d)*V.s;
     if(o.kf.length>1){px.beginPath();o.kf.forEach((k,i)=>px[i?'lineTo':'moveTo'](...toS(k.x,k.y)));px.strokeStyle=T.c;px.lineWidth=1.5;px.setLineDash([4,4]);px.stroke();px.setLineDash([]);for(const k of o.kf){const q=toS(k.x,k.y);px.fillStyle=T.c;px.fillRect(q[0]-3,q[1]-3,6,6)}}
     if(o.rig==='dolly'){const pts=o.kf.length>1?o.kf:[{x:p.x-Math.cos(p.r),y:p.y-Math.sin(p.r)},{x:p.x+Math.cos(p.r),y:p.y+Math.sin(p.r)}];
       for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],L=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=-(b.y-a.y)/L*.25,ny=(b.x-a.x)/L*.25;for(const k of[-1,1])line(px,toS(a.x+nx*k,a.y+ny*k),toS(b.x+nx*k,b.y+ny*k),ink,1.5);for(let u=0;u<=L;u+=.3){const x=a.x+(b.x-a.x)*u/L,y=a.y+(b.y-a.y)*u/L;line(px,toS(x+nx*1.2,y+ny*1.2),toS(x-nx*1.2,y-ny*1.2),ink,1)}}}
     px.save();px.translate(sx,sy);px.rotate(p.r);
-    if(o.type==='camera'||o.type==='light'){const a=o.type==='camera'?hfov(focalAt(o,t),sensorW(o))/2:.5,R=(o.type==='camera'?5:2.5)*V.s;px.beginPath();px.moveTo(0,0);px.arc(0,0,R,-a,a);px.closePath();px.fillStyle=T.c+(activeCam()===o?'38':'1c');px.fill()}
+    if(o.type==='camera'){const a=hfov(focalAt(o,t),sensorW(o))/2,R=5*V.s;px.beginPath();px.moveTo(0,0);px.arc(0,0,R,-a,a);px.closePath();px.fillStyle=T.c+(activeCam()===o?'38':'1c');px.fill()}
     px.fillStyle=T.c;
     if(o.type==='actor'){px.beginPath();px.ellipse(0,0,D/2,W/2,0,0,TAU);px.fill();px.beginPath();px.arc(D/3,0,D/4,0,TAU);px.fillStyle='#fff';px.fill()}
     else if(o.type==='tree'){px.beginPath();px.arc(0,0,W/2,0,TAU);px.fill()}
@@ -218,11 +242,63 @@ function planImage(maxW){const keep=[sel,cursor,draft,{...V}];sel=cursor=draft=n
   const k=maxW?Math.min(1,maxW/pc.width):1,c=document.createElement('canvas'),head=Math.round(pc.width*k*.08);c.width=Math.round(pc.width*k);c.height=Math.round(pc.height*k)+head;
   const g=c.getContext('2d');g.fillStyle=css('--panel');g.fillRect(0,0,c.width,c.height);g.drawImage(pc,0,head,c.width,c.height-head);
   const b=bounds();text(g,S.title+(b&&(S.walls.length||S.size)?` · ${metric(b.w)} × ${metric(b.h)}`:''),c.width/2,head*.68,css('--ink'),`700 ${Math.round(head*.45)}px Assistant,Arial`);
-  [sel,cursor,draft,V]=keep;drawPlan();return c}
+  [sel,cursor,draft,V]=keep;drawPlan();
+  const m=Math.max(8,Math.round(c.width*.014)),o=document.createElement('canvas');o.width=c.width+m*2;o.height=c.height+m*2;const q=o.getContext('2d');
+  q.fillStyle='#0f1d45';q.fillRect(0,0,o.width,o.height);q.strokeStyle='#3a4f8f';q.lineWidth=Math.max(2,m*.18);q.strokeRect(m*.4,m*.4,o.width-m*.8,o.height-m*.8);q.drawImage(c,m,m);return o}
 const snap5=v=>Math.round(v*20)/20;
 const wallLen=w=>Math.hypot(w.x2-w.x1,w.y2-w.y1);
 const along=(w,u)=>[w.x1+(w.x2-w.x1)*u,w.y1+(w.y2-w.y1)*u];
 const wallById=id=>S.walls.find(w=>w.id===id);
+function artById(id){for(const w of S.walls){const a=(w.art||[]).find(a=>a.id===id);if(a)return{w,a}}}
+/* wall decorations: name, width, height, height of the centre */
+const DECOR={picture:{n:'תמונה ממוסגרת',w:.8,h:.6,y:1.6},poster:{n:'פוסטר',w:.7,h:1,y:1.55},window:{n:'חלון',w:1.4,h:1.2,y:1.55},screen:{n:'מסך תלוי',w:1.2,h:.7,y:1.6},neon:{n:'שלט ניאון',w:1.2,h:.45,y:2.1},sign:{n:'שלט כיתוב',w:1,h:.32,y:2.2},clock:{n:'שעון קיר',w:.42,h:.42,y:2.15}};
+const STYLES=[['land','נוף'],['abstract','מופשט'],['portrait','דיוקן'],['city','עיר בלילה']];
+const imgs=new Map();var stamp=0;
+window.artStamp=()=>stamp;
+function loaded(src){let im=imgs.get(src);if(!im){im=new Image();imgs.set(src,im);im.onload=()=>{stamp++;draw()};im.src=src}return im.complete&&im.naturalWidth?im:null}
+/* the face of a decoration, painted on a canvas that the 3D view uses as a texture */
+function artCanvas(a,tod){const c=document.createElement('canvas'),k=512/Math.max(a.w,a.h),W=c.width=Math.max(32,Math.round(a.w*k)),H=c.height=Math.max(32,Math.round(a.h*k)),g=c.getContext('2d');
+  const rect=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h)},disc=(col,x,y,r)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()};
+  const sky=(top,bottom)=>{const s=g.createLinearGradient(0,0,0,H);s.addColorStop(0,top);s.addColorStop(1,bottom);rect(s,0,0,W,H)};
+  const words=(txt,col,size,y)=>{g.font=`800 ${size}px "Secular One",Assistant,Arial`;g.textAlign='center';g.textBaseline='middle';g.direction='rtl';g.fillStyle=col;g.fillText(txt,W/2,y,W*.9)};
+  const towers=(col,lit)=>{for(let i=0,x=0;x<W;i++){const w=W*(.08+(i*37%11)/100),h=H*(.25+(i*53%40)/100);rect(col,x,H-h,w,h);if(lit)for(let y=H-h+8;y<H-8;y+=18)for(let q=x+6;q<x+w-8;q+=16)if((q*7+y*3|0)%5<2)rect('#ffd97a',q,y,6,8);x+=w+3}};
+  const photo=a.img&&loaded(a.img),cover=im=>{const s=Math.max(W/im.width,H/im.height);g.drawImage(im,(W-im.width*s)/2,(H-im.height*s)/2,im.width*s,im.height*s)};
+  if(a.kind==='picture'){if(photo)cover(photo);else if(a.style==='abstract'){rect('#efe6d5',0,0,W,H);rect('#c8452f',W*.08,H*.1,W*.4,H*.55);disc('#e9b23a',W*.68,H*.4,H*.24);rect('#21496b',W*.35,H*.55,W*.55,H*.32);rect('#171717',W*.1,H*.78,W*.6,H*.04)}
+    else if(a.style==='portrait'){sky('#6d5a4a','#2e2620');disc('#d9a988',W/2,H*.38,Math.min(W,H)*.2);g.fillStyle='#33465c';g.beginPath();g.ellipse(W/2,H,W*.3,H*.4,0,Math.PI,TAU);g.fill()}
+    else if(a.style==='city'){sky('#0b1033','#3b2a63');disc('#f4f1d0',W*.8,H*.2,H*.08);towers('#141a2e',true)}
+    else{sky('#8fc4ea','#e9f1e4');disc('#ffd45e',W*.75,H*.25,H*.1);for(const[col,y]of[['#7f9fb0',.62],['#5f8a5a',.74],['#3f6b3f',.86]]){g.fillStyle=col;g.beginPath();g.moveTo(0,H);g.lineTo(0,H*y);g.quadraticCurveTo(W*.3,H*(y-.3),W*.6,H*y);g.quadraticCurveTo(W*.85,H*(y+.06),W,H*(y-.12));g.lineTo(W,H);g.fill()}}}
+  else if(a.kind==='poster'){if(photo)cover(photo);else{sky('#1b2a4a','#c8452f');disc('#f2b705',W/2,H*.42,W*.28);towers('#111522',false);words('בקרוב בקולנוע','#fff',W*.07,H*.93)}if(a.text){rect('#000b',0,H*.05,W,H*.14);words(a.text,'#fff',W*.12,H*.12)}}
+  else if(a.kind==='screen'){if(photo)cover(photo);else{rect('#0a1a33',0,0,W,H);for(let i=0;i<7;i++)rect(['#ddd','#dd3','#3dd','#3d3','#d3d','#d33','#33d'][i],i*W/7,0,W/7+1,H*.62);words(a.text||'ON AIR','#fff',H*.18,H*.81)}}
+  else if(a.kind==='window'){const night=tod==='night';sky(night?'#0a1026':tod==='gold'?'#f4a259':'#86bde8',night?'#232c4d':tod==='gold'?'#ffe0a8':'#dceefa');if(photo)cover(photo);else{if(night)disc('#f4f1d0',W*.75,H*.2,H*.06);towers(night?'#10142a':'#8fa3b5',night)}
+    g.strokeStyle='#f2efe8';g.lineWidth=W*.05;g.strokeRect(g.lineWidth/2,g.lineWidth/2,W-g.lineWidth,H-g.lineWidth);rect('#f2efe8',W/2-W*.015,0,W*.03,H);rect('#f2efe8',0,H/2-W*.012,W,W*.024)}
+  else if(a.kind==='neon'){const col=a.color||'#ff3da5',size=Math.min(H*.6,W*.9/Math.max(3,(a.text||'שקט, מצלמים').length)*1.8);g.shadowColor=col;for(const b of[34,18,8]){g.shadowBlur=b;words(a.text||'שקט, מצלמים',col,size,H/2)}g.shadowBlur=2;words(a.text||'שקט, מצלמים','#fff6',size,H/2)}
+  else if(a.kind==='sign'){rect(a.color||'#17201d',0,0,W,H);g.strokeStyle='#fff';g.lineWidth=H*.05;g.strokeRect(H*.08,H*.08,W-H*.16,H*.84);words(a.text||'אולפן 1','#fff',H*.52,H*.54)}
+  else{const r=W/2;disc('#1b1b1b',r,r,r);disc('#f7f5ee',r,r,r*.88);g.strokeStyle='#1b1b1b';g.lineCap='round';for(let i=0;i<12;i++){const q=i*TAU/12;g.lineWidth=i%3?4:10;g.beginPath();g.moveTo(r+Math.cos(q)*r*.7,r+Math.sin(q)*r*.7);g.lineTo(r+Math.cos(q)*r*.8,r+Math.sin(q)*r*.8);g.stroke()}
+    for(const[q,len,wd]of[[-2.6,.46,14],[-.52,.66,9]]){g.lineWidth=wd;g.beginPath();g.moveTo(r,r);g.lineTo(r+Math.cos(q)*r*len,r+Math.sin(q)*r*len);g.stroke()}disc('#b3392b',r,r,r*.05)}
+  return c}
+/* the plan position of a decoration: a short bar just off its wall */
+function artBar(w,a){const L=wallLen(w),off=Math.max(.12,9/V.s)*(a.side||1),nx=-(w.y2-w.y1)/L*off,ny=(w.x2-w.x1)/L*off,half=Math.min(.5,a.w/2/L);return[a.u-half,a.u+half].map(u=>{const[x,y]=along(w,u);return[x+nx,y+ny]})}
+const artAt=(x,y)=>{for(const w of[...S.walls].reverse())for(const a of w.art||[]){const[p,q]=artBar(w,a),dx=q[0]-p[0],dy=q[1]-p[1],k=Math.max(0,Math.min(1,((x-p[0])*dx+(y-p[1])*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-p[0]-dx*k,y-p[1]-dy*k)*V.s<8)return a}};
+/* a new decoration faces the side that was clicked, or the middle of the set */
+function addArt(w,u,x,y){const D=DECOR.picture,L=wallLen(w),pts=S.walls.flatMap(k=>[[k.x1,k.y1],[k.x2,k.y2]]),mid=pts.reduce((s,p)=>[s[0]+p[0]/pts.length,s[1]+p[1]/pts.length],[0,0]);
+  const cross=(qx,qy)=>(w.x2-w.x1)*(qy-w.y1)-(w.y2-w.y1)*(qx-w.x1),clicked=x===undefined?0:cross(x,y),side=(Math.abs(clicked)/L>.05?clicked:cross(...mid))<0?-1:1;
+  const width=Math.min(D.w,L*.9),a={id:uid(),kind:'picture',style:'land',u:doorPos(w,u,width),w:width,h:D.h,y:D.y,side};(w.art||=[]).push(a);return a}
+async function pickPhoto(a){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;
+    try{const bm=await createImageBitmap(f),k=Math.min(1,640/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);
+      change(()=>{const found=artById(a.id);if(!found)return;const o=found.a;o.img=c.toDataURL('image/jpeg',.82);o.h=+Math.min(2.4,o.w*c.height/c.width).toFixed(2);o.w=+(o.h*c.width/c.height).toFixed(2);o.y=Math.max(o.y,o.h/2+.1)})}
+    catch(e){say('לא הצלחתי לקרוא את התמונה. נסו קובץ JPG או PNG')}};i.click()}
+function artPanel(){const hit=artById(sel);if(!hit)return;const{w,a}=hit;
+  const button=(txt,fn)=>{const b=document.createElement('button');b.textContent=txt;b.onclick=fn;$('props').append(b)};
+  $('selName').textContent=DECOR[a.kind].n;$('props').replaceChildren();
+  choice('סוג',a.kind,Object.entries(DECOR).map(([k,v])=>[k,v.n]),v=>{const D=DECOR[v];a.kind=v;a.w=Math.min(D.w,wallLen(w)*.9);a.h=D.h;a.y=D.y;a.u=doorPos(w,a.u,a.w);delete a.img});
+  if(a.kind==='picture'&&!a.img)choice('ציור',a.style||'land',STYLES,v=>a.style=v);
+  if(['sign','neon','poster','screen'].includes(a.kind))field('כיתוב',a.text||'',{type:'text',maxLength:30},v=>a.text=String(v));
+  if(['sign','neon'].includes(a.kind))field('צבע',a.color||(a.kind==='neon'?'#ff3da5':'#17201d'),{type:'color'},v=>a.color=String(v));
+  field('רוחב (מ׳)',+a.w.toFixed(2),{type:'number',step:.05,min:.15,max:5},v=>{a.w=Math.min(v,wallLen(w));if(a.kind==='clock')a.h=a.w;a.u=doorPos(w,a.u,a.w)});
+  if(a.kind!=='clock')field('גובה התלוי (מ׳)',+a.h.toFixed(2),{type:'number',step:.05,min:.15,max:2.7},v=>a.h=v);
+  field('מרכז מעל הרצפה (מ׳)',a.y,{type:'number',step:.05,min:.2,max:2.7},v=>a.y=v);
+  if(['picture','poster','screen','window'].includes(a.kind)){button(a.kind==='window'?'תמונת נוף משלי…':'העלה תמונה…',()=>pickPhoto(a));if(a.img)button('הסר תמונה',()=>change(()=>delete a.img))}
+  button('העבר לצד השני של הקיר',()=>change(()=>a.side=-(a.side||1)));button('מחק',del)}
 function doorById(id){for(const w of S.walls){const d=(w.doors||[]).find(d=>d.id===id);if(d)return{w,d}}}
 /* nearest point of any wall to a plan position */
 function nearWall(x,y){let best=null;for(const w of S.walls){const dx=w.x2-w.x1,dy=w.y2-w.y1,L2=dx*dx+dy*dy;if(!L2)continue;const u=Math.max(0,Math.min(1,((x-w.x1)*dx+(y-w.y1)*dy)/L2)),[qx,qy]=along(w,u),dist=Math.hypot(x-qx,y-qy);if(!best||dist<best.dist)best={w,u,dist}}return best}
@@ -237,14 +313,16 @@ function drawWalls(ink){const th=Math.max(4,V.s*.12);
     for(const d of ds){const ang=Math.atan2(w.y2-w.y1,w.x2-w.x1),hinge=toS(...along(w,d.u-d.w/2/L)),r=d.w*V.s,open=d.open*Math.PI/180*(d.flip?-1:1),dc=sel===d.id?'#c98a00':ink;
       line(px,hinge,[hinge[0]+Math.cos(ang+open)*r,hinge[1]+Math.sin(ang+open)*r],dc,3);
       px.beginPath();px.arc(...hinge,r,ang,ang+open,open<0);px.strokeStyle=dc;px.lineWidth=1;px.setLineDash([3,3]);px.stroke();px.setLineDash([])}
+    for(const a of w.art||[]){const[p,q]=artBar(w,a);line(px,toS(...p),toS(...q),sel===a.id?'#c98a00':{window:'#4a90d9',neon:a.color||'#ff3da5',clock:'#777777',screen:'#30343c',sign:'#17806f'}[a.kind]||'#b0793f',6)}
     if(on){for(const p of[toS(w.x1,w.y1),toS(w.x2,w.y2)]){px.beginPath();px.arc(...p,7,0,TAU);px.fillStyle='#f2b705';px.fill();px.strokeStyle=ink;px.lineWidth=1.5;px.stroke()}
       const m=toS(...along(w,.5));text(px,metric(L),m[0],m[1]-th/2-6,ink,'700 13px Assistant')}}}
 /* all wall ends that sit on a given point, so joined walls stay joined */
 function ends(x,y,only){const out=[];for(const w of only?[only]:S.walls)for(const k of[1,2])if(Math.hypot(w['x'+k]-x,w['y'+k]-y)<.01)out.push({w,k,x:w['x'+k],y:w['y'+k]});return out}
 function moveEnds(list,dx,dy){for(const e of list){e.w['x'+e.k]=e.x+dx;e.w['y'+e.k]=e.y+dy}}
-function splitWall(w){const[mx,my]=along(w,.5),L=wallLen(w),b={id:uid(),x1:mx,y1:my,x2:w.x2,y2:w.y2,doors:[]},keep=[];
+function splitWall(w){const[mx,my]=along(w,.5),L=wallLen(w),b={id:uid(),x1:mx,y1:my,x2:w.x2,y2:w.y2,doors:[],art:[]},keep=[],hung=[];
+  for(const a of w.art||[]){const half=a.u<.5;a.u=half?a.u*2:(a.u-.5)*2;a.w=Math.min(a.w,L/2);(half?hung:b.art).push(a)}
   for(const d of w.doors||[]){const half=d.u<.5;d.u=half?d.u*2:(d.u-.5)*2;(half?keep:b.doors).push(d)}
-  w.x2=mx;w.y2=my;w.doors=keep;for(const x of[w,b])for(const d of x.doors){d.w=Math.min(d.w,L/2);d.u=doorPos(x,d.u,d.w)}
+  w.x2=mx;w.y2=my;w.doors=keep;w.art=hung;for(const x of[w,b])for(const a of x.art)a.u=doorPos(x,a.u,a.w);for(const x of[w,b])for(const d of x.doors){d.w=Math.min(d.w,L/2);d.u=doorPos(x,d.u,d.w)}
   S.walls.splice(S.walls.indexOf(w)+1,0,b)}
 function roomPoints(shape,w,h){const x=w/2,y=h/2;
   if(shape==='l')return[[-x,-y],[x,-y],[x,0],[0,0],[0,y],[-x,y]];
@@ -258,6 +336,7 @@ function wallPanel(){const w=wallById(sel),hit=doorById(sel);
     field('אורך הקיר (מ׳)',+wallLen(w).toFixed(2),{type:'number',step:.05,min:.2,max:50},v=>{const k=v/wallLen(w),far=ends(w.x2,w.y2);moveEnds(far,(w.x2-w.x1)*(k-1),(w.y2-w.y1)*(k-1))});
     button('פצל לשני קירות (פינה חדשה)',()=>change(()=>splitWall(w)));
     button('הוסף דלת',()=>change(()=>{const d={id:uid(),u:.5,w:Math.min(.9,wallLen(w)*.8),open:60};(w.doors||=[]).push(d);sel=d.id}));
+    button('תלה תמונה',()=>change(()=>sel=addArt(w,.5).id));
     button('מחק קיר',del)}
   if(hit){const{w,d}=hit;$('selName').textContent='דלת';$('props').replaceChildren();
     field('רוחב (מ׳)',d.w,{type:'number',step:.05,min:.5,max:3},v=>{d.w=Math.min(v,wallLen(w));d.u=doorPos(w,d.u,d.w)});
@@ -340,14 +419,36 @@ function aimAt(cam,want,start){const f={...start},{s}=f,type=want.type||f.type||
   const x=+(s.x+Math.cos(dir)*flat).toFixed(3),y=+(s.y+Math.sin(dir)*flat).toFixed(3);
   setPose(cam,{x,y,r:Math.atan2(s.y-y,s.x-x)});cam.h=+h.toFixed(2);cam.tilt=Math.round(Math.atan2(cy-h,flat)*180/Math.PI);
   return!blocked(x,y,s.x,s.y)}
+const GELS=[['#ffe4bd','חם (3200K)'],['#fff4e6','ניטרלי (4300K)'],['#dfe9ff','אור יום (5600K)'],['#4d7dff','כחול'],['#ff3b30','אדום'],['#2fd06a','ירוק'],['#ff3da5','מג׳נטה'],['#ff9a2e','כתום']];
+function lightFields(o){const def=o.type==='lamp'?'#ffc583':'#ffe4bd',col=o.color||def;
+  field('עוצמה (%)',o.power??100,{type:'number',step:10,min:0,max:400},v=>o.power=v);
+  choice('גוון',GELS.some(g=>g[0]===col)?col:'',[...(GELS.some(g=>g[0]===col)?[]:[['',o.color?'מותאם':'ברירת מחדל']]),...GELS],v=>{if(v)o.color=v});
+  field('צבע חופשי',col,{type:'color'},v=>o.color=String(v));
+  if(o.type==='light'){field('זווית אלומה (°)',o.beam??86,{type:'number',step:5,min:15,max:160},v=>o.beam=v);field('מכוון לגובה (מ׳)',o.aim??.9,{type:'number',step:.1,min:0,max:5},v=>o.aim=v)}
+  const b=document.createElement('button');b.textContent=o.on===false?'הדלק אור':'כבה אור';b.onclick=()=>change(()=>o.on=o.on===false);$('props').append(b)}
 function shotFields(o){const f=framing(o,t),ac=S.items.filter(i=>i.type==='actor');
   if(ac.length>1)choice('מצלמים את',o.subject&&ac.some(a=>a.id===o.subject)?o.subject:'',[['','אוטומטי (במרכז הפריים)'],...ac.map(a=>[a.id,a.name])],v=>o.subject=v);
   choice('סוג שוט',f.type||'',[...(f.type?[]:[['',f.a?'הדמות מחוץ לפריים':'אין דמות בסצנה']]),...SHOTS.map(k=>[k[0],k[1]])],v=>{if(v&&f.a)compose(o,{type:v});else if(v)say('הוסיפו קודם שחקן')});
   choice('זווית צילום',f.angle,ANGLES,v=>compose(o,{angle:v}));
   if(f.a)choice('צד הדמות',f.side,SIDES.map(k=>[k[0],k[1]]),v=>compose(o,{side:v}))}
+const OV={grid:true,safe:false,cross:false,data:true};
+function overlays(g,w,h,d){
+  if(OV.grid)for(const k of[1/3,2/3]){line(g,[w*k,0],[w*k,h],'#ffffff40',d);line(g,[0,h*k],[w,h*k],'#ffffff40',d)}
+  if(OV.safe)for(const m of[.05,.1]){g.strokeStyle=m<.08?'#ffffff99':'#f2b705bb';g.lineWidth=d;g.strokeRect(w*m,h*m,w*(1-2*m),h*(1-2*m))}
+  if(OV.cross){const r=14*d;line(g,[w/2-r,h/2],[w/2+r,h/2],'#ffffffcc',d*1.5);line(g,[w/2,h/2-r],[w/2,h/2+r],'#ffffffcc',d*1.5)}
+  const c=Math.min(w,h)*.09,m=8*d;for(const[x,y,sx,sy]of[[m,m,1,1],[w-m,m,-1,1],[m,h-m,1,-1],[w-m,h-m,-1,-1]]){line(g,[x,y],[x+c*sx,y],'#fff',d*2);line(g,[x,y],[x,y+c*sy],'#fff',d*2)}}
+function monitorData(cam){const two=n=>String(n).padStart(2,'0'),f=Math.floor(t*24+1e-6),mon=document.querySelector('.monitor');
+  mon.classList.toggle('live',playing||recording);$('oRec').textContent=playing||recording?'● REC':'STBY';
+  $('oTc').textContent=`00:${two(Math.floor(f/1440))}:${two(Math.floor(f/24)%60)}:${two(f%24)}`;
+  const u=cam?shotSize(cam,t).dist:0;
+  $('oCam').textContent=cam?'CAM '+cam.name.slice(-1):'NO CAM';$('oFmt').textContent=$('aspect').selectedOptions[0].text;
+  $('oLens').textContent=cam?Math.round(focalAt(cam,t))+'mm':'--mm';$('oStop').textContent=cam?'T'+cam.ap:'T--';
+  $('oWb').textContent={day:'5600K',gold:'4300K',night:'3200K'}[S.tod]||'5600K';$('oDist').textContent=u?u.toFixed(1)+'m':''}
+document.querySelectorAll('[data-ov]').forEach(b=>b.onclick=()=>{const k=b.dataset.ov;OV[k]=!OV[k];b.classList.toggle('on',OV[k]);document.querySelector('.monitor').classList.toggle('nodata',!OV.data);draw()});
 function drawView(){const a=Number($('aspect').value);vc.style.aspectRatio=a;vc.style.width=a<1?'50%':'100%';const d=size(vc),cam=activeCam();render(vc,vc.width,vc.height,cam,t);
+  monitorData(cam);
   if(!cam){$('info').textContent='';return}
-  const g=vc.getContext('2d');for(const k of[1/3,2/3]){line(g,[vc.width*k,0],[vc.width*k,vc.height],'#ffffff40',d);line(g,[0,vc.height*k],[vc.width,vc.height*k],'#ffffff40',d)}
+  const g=vc.getContext('2d');if(!recording)overlays(g,vc.width,vc.height,d);
   const s=shotSize(cam,t),f=focalAt(cam,t)/1000,H=f*f/(cam.ap*.000019)+f,u=s.dist;let dof='';
   if(cam.rig==='phone'){dof=u?` · ${u.toFixed(1)} מ׳ · פוקוס עמוק`:''}else if(u){const near=u*(H-f)/(H+u-2*f),far=u<H?u*(H-f)/(H-u):Infinity;dof=` · ${u.toFixed(1)} מ׳ · עומק שדה ${near.toFixed(1)}–${far===Infinity?'∞':far.toFixed(1)}`}
   $('info').textContent=`${Math.round(focalAt(cam,t))}mm · ${s.label} · ${angleName(cam,t)} · גובה ${(+cam.h).toFixed(2)} מ׳${dof}`}
@@ -374,8 +475,9 @@ function actionPanel(o){const now=Math.round(t*10)/10,acts=o.acts||[],cur=action
 function dollyField(o){const a=o.kf[0],b=o.kf[o.kf.length-1],now=o.kf.length>1?+((b.x-a.x)*Math.cos(a.r)+(b.y-a.y)*Math.sin(a.r)).toFixed(2):0;
   field('תנועת דולי קדימה (מ׳)',now,{type:'number',step:.1,min:-20,max:20},v=>{const s=o.kf[0]||{x:o.x,y:o.y,r:o.r};o.x=s.x;o.y=s.y;o.r=s.r;o.kf=v?[{t:0,x:s.x,y:s.y,r:s.r},{t:S.len,x:s.x+Math.cos(s.r)*v,y:s.y+Math.sin(s.r)*v,r:s.r}]:[]})}
 function refresh(){
-  S.walls.forEach(w=>{w.id||=uid();w.doors||=[]});
+  S.walls.forEach(w=>{w.id||=uid();w.doors||=[];w.art||=[]});
   const cs=cams(),cur=$('cam').value;$('cam').replaceChildren(...cs.map(c=>new Option(c.name,c.id)));if(cs.some(c=>c.id===cur))$('cam').value=cur;
+  $('night').classList.toggle('on',S.tod==='night');$('night').setAttribute('aria-pressed',S.tod==='night');
   $('title').value=S.title;const rc=activeCam();$('rig').disabled=!rc;$('rig').value=rc?rc.rig||'tripod':'tripod';$('len').value=S.len;$('time').max=S.len;$('time').value=t;$('aspect').value=S.aspect;$('tod').value=S.tod;
   const o=byId(sel);$('props').replaceChildren();$('selName').textContent=o?o.name:'פרטים';
   if(o){field('שם',o.name,{type:'text'},v=>o.name=v);field(o.type==='camera'?'גובה מצלמה (מ׳)':'גובה (מ׳)',o.h,{type:'number',step:.01,min:.01,max:10},v=>o.h=v);
@@ -383,12 +485,13 @@ function refresh(){
     if(o.type==='camera'){shotFields(o);choice('סוג מצלמה',o.rig||'tripod',RIGS,v=>setRig(o,v));if(o.rig==='zoom')field('זום עד (מ״מ)',o.zoomTo||o.focal,{type:'number',min:12,max:200},v=>o.zoomTo=v);
       if(o.rig==='dolly')dollyField(o);field('עדשה (מ״מ)',o.focal,{type:'number',min:12,max:200},v=>{o.focal=v;delete o.ownLens});field('טילט (°)',o.tilt,{type:'number',min:-89,max:89},v=>o.tilt=v);field('הטיה הצידה (°)',o.roll||0,{type:'number',step:5,min:-45,max:45},v=>o.roll=v);field('צמצם (T)',o.ap,{type:'number',step:.1,min:1,max:22},v=>o.ap=v)}
     if(!['actor','camera','light'].includes(o.type))field('מעל הרצפה (מ׳)',o.elev||0,{type:'number',step:.05,min:0,max:5},v=>o.elev=v);
+    if(o.type==='light'||o.type==='lamp')lightFields(o);
     if(o.type==='actor'){const i=S.items.filter(x=>x.type==='actor').indexOf(o);
       choice('דמות',o.model||['f1','m1','f2','m2'][i%4],[['f1','אישה 1'],['f2','אישה 2'],['m1','גבר 1'],['m2','גבר 2'],['c1','ילדה 1'],['c2','ילדה 2'],['c3','ילד 1'],['c4','ילד 2']],v=>{const kid=/^c/.test(v),was=/^c/.test(o.model||'');o.model=v;if(kid!==was)o.h=kid?1.25:1.75});
       actionPanel(o)}
     for(const[txt,fn]of[['שכפל',dup],['מחק',del]]){const b=document.createElement('button');b.textContent=txt;b.onclick=fn;$('props').append(b)}}
   else $('props').textContent='בחרו פריט בתוכנית כדי לערוך אותו.';
-  if(!o)wallPanel();
+  if(!o){wallPanel();artPanel()}
   $('keys').replaceChildren(...(o?o.kf:[]).map(k=>{const i=document.createElement('i');i.style.left=(k.t/S.len*100)+'%';return i}));
   renderShots();draw()}
 function renderShots(){$('shots').replaceChildren(...S.shots.map((s,n)=>{const d=document.createElement('div');d.className='shot';
@@ -401,9 +504,9 @@ function renderShots(){$('shots').replaceChildren(...S.shots.map((s,n)=>{const d
   d.append(h,im,...extra,ta,bar);return d}));
   if(!S.shots.length)$('shots').textContent='עוד אין שוטים. כוונו מצלמה ולחצו "צלם פריים".'}
 /* actions */
-function del(){if(byId(sel)||wallById(sel)||doorById(sel))change(()=>{S.items=S.items.filter(i=>i.id!==sel);S.walls=S.walls.filter(w=>w.id!==sel);S.walls.forEach(w=>{if(w.doors)w.doors=w.doors.filter(d=>d.id!==sel)});sel=null})}
+function del(){if(byId(sel)||wallById(sel)||doorById(sel)||artById(sel))change(()=>{S.items=S.items.filter(i=>i.id!==sel);S.walls=S.walls.filter(w=>w.id!==sel);S.walls.forEach(w=>{if(w.doors)w.doors=w.doors.filter(d=>d.id!==sel);if(w.art)w.art=w.art.filter(a=>a.id!==sel)});sel=null})}
 function dup(){const o=byId(sel);if(o)change(()=>{const c=JSON.parse(JSON.stringify(o));c.id=uid();c.name+=' (עותק)';c.x+=.6;c.y+=.6;c.kf.forEach(k=>{k.x+=.6;k.y+=.6});S.items.push(c);sel=c.id})}
-function setTool(k){tool=k;draft=null;if(k==='wall')say('גררו קיר, או לחצו נקודה אחר נקודה. Esc לסיום');if(k==='door')say('לחצו על קיר כדי להוסיף דלת');const ps=$('propTool');if(ps&&!TYPES[k]?.g)ps.value='';[...$('tools').children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));draw()}
+function setTool(k){tool=k;draft=null;if(k==='wall')say('גררו קיר, או לחצו נקודה אחר נקודה. Esc לסיום');if(k==='door')say('לחצו על קיר כדי להוסיף דלת');if(k==='art')say('לחצו על קיר, בצד שבו תרצו לתלות');const ps=$('propTool');if(ps&&!TYPES[k]?.g)ps.value='';[...$('tools').children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));draw()}
 for(const[k,n]of TOOLS){const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.onclick=()=>setTool(k);$('tools').append(b)}
 {const s=document.createElement('select');s.id='propTool';s.setAttribute('aria-label','הוספת אביזר');s.append(new Option('+ אביזר…',''));
   for(const g of['ריהוט','אלקטרוניקה','פרופס']){const og=document.createElement('optgroup');og.label=g;for(const[k,v]of Object.entries(TYPES))if(v.g===g)og.append(new Option(v.n,k));s.append(og)}
@@ -415,11 +518,13 @@ const at=e=>{const r=e.currentTarget.getBoundingClientRect();return[e.clientX-r.
 pc.onpointerdown=e=>{pc.setPointerCapture(e.pointerId);const[sx,sy]=at(e),[x,y]=toW(sx,sy),prev=snap();
   if(tool==='measure'){draft={x1:x,y1:y,x2:x,y2:y};drag={m:tool,prev};return}
   if(tool==='wall'){if(!draft){const[a,b]=corner(x,y,null,e.shiftKey);draft={x1:a,y1:b,x2:a,y2:b}}else[draft.x2,draft.y2]=corner(x,y,[draft.x1,draft.y1],e.shiftKey);drag={m:'wall',prev};draw();return}
+  if(tool==='art'){const n=nearWall(x,y);if(!n||n.dist*V.s>30){say('לחצו על קיר');return}sel=addArt(n.w,n.u,x,y).id;commit(prev);setTool('select');refresh();return}
   if(tool==='door'){const n=nearWall(x,y);if(!n||n.dist*V.s>18){say('לחצו על קיר');return}const width=Math.min(.9,wallLen(n.w)*.8),d={id:uid(),u:doorPos(n.w,n.u,width),w:width,open:60};(n.w.doors||=[]).push(d);sel=d.id;commit(prev);setTool('select');refresh();return}
   if(tool!=='select'){const kids=S.items.filter(i=>/^c/.test(i.model||'')).length,o=tool==='child'?item('actor',x,y,0,{model:'c'+(kids%4+1),h:1.25,name:'ילד/ה '+(kids+1)}):item(tool,x,y,tool==='camera'?-Math.PI/2:0);sel=o.id;if(TYPES[o.type].small)o.elev=surfaceAt(o);commit(prev);setTool('select');if(o.type==='camera'){refresh();$('cam').value=o.id}refresh();return}
   const sw=wallById(sel);if(sw)for(const k of[1,2]){const q=toS(sw['x'+k],sw['y'+k]);if(Math.hypot(sx-q[0],sy-q[1])<13){drag={m:'end',list:e.altKey?ends(sw['x'+k],sw['y'+k],sw):ends(sw['x'+k],sw['y'+k]),x:sw['x'+k],y:sw['y'+k],prev};return}}
   const s=byId(sel);if(s){const q=handle(s);if(Math.hypot(sx-q[0],sy-q[1])<14){drag={m:'rot',o:s,prev};return}}
   const hit=[...S.items].reverse().find(o=>{const p=pose(o),T=TYPES[o.type],c=Math.cos(p.r),n=Math.sin(p.r),dx=x-p.x,dy=y-p.y;return Math.abs(dx*c+dy*n)<=Math.max((o.w||T.w)/2,12/V.s)&&Math.abs(-dx*n+dy*c)<=Math.max((o.d||T.d)/2,12/V.s)});
+  if(!hit){const a=artAt(x,y);if(a){sel=a.id;drag={m:'art',a,prev};refresh();return}}
   if(!hit){const n=nearWall(x,y);if(n&&n.dist*V.s<=Math.max(10,V.s*.08)){
       const d=(n.w.doors||[]).find(d=>Math.abs(n.u-d.u)*wallLen(n.w)<=d.w/2);
       if(d){sel=d.id;drag={m:'door',d,prev}}else{sel=n.w.id;const only=e.altKey?n.w:null;drag={m:'seg',list:[...ends(n.w.x1,n.w.y1,only),...ends(n.w.x2,n.w.y2,only)],x,y,prev}}
@@ -430,6 +535,7 @@ pc.onpointermove=e=>{const[sx,sy]=at(e),[x,y]=toW(sx,sy);cursor=[x,y];if(!drag){
   if(drag.m==='wall'){[draft.x2,draft.y2]=corner(x,y,[draft.x1,draft.y1],e.shiftKey);draw();return}
   if(drag.m==='seg'){moveEnds(drag.list,snap5(x-drag.x),snap5(y-drag.y));draw();return}
   if(drag.m==='end'){const[a,b]=e.shiftKey?[x,y]:[snap5(x),snap5(y)];moveEnds(drag.list,a-drag.x,b-drag.y);draw();return}
+  if(drag.m==='art'){const n=nearWall(x,y);if(n){const from=artById(drag.a.id);if(from.w!==n.w){from.w.art=from.w.art.filter(k=>k!==drag.a);(n.w.art||=[]).push(drag.a)}drag.a.w=Math.min(drag.a.w,wallLen(n.w));drag.a.u=doorPos(n.w,n.u,drag.a.w)}draw();return}
   if(drag.m==='door'){const n=nearWall(x,y);if(n){const from=doorById(drag.d.id);if(from.w!==n.w){from.w.doors=from.w.doors.filter(k=>k!==drag.d);(n.w.doors||=[]).push(drag.d)}drag.d.w=Math.min(drag.d.w,wallLen(n.w));drag.d.u=doorPos(n.w,n.u,drag.d.w)}draw();return}
   if(drag.m==='pan'){V.x=drag.vx-(sx-drag.sx)/V.s;V.y=drag.vy-(sy-drag.sy)/V.s}
   else if(drag.m==='move')setPose(drag.o,{x:x+drag.dx,y:y+drag.dy});
@@ -453,6 +559,7 @@ vc.onpointerup=vc.onpointercancel=()=>{if(look){commit(look.prev);look=null;refr
 $('rig').append(...RIGS.map(([v,n])=>new Option(n,v)));
 $('cam').onchange=refresh;$('rig').onchange=e=>{const c=activeCam();if(c)change(()=>setRig(c,e.target.value))};
 $('aspect').onchange=e=>change(()=>S.aspect=e.target.value);$('tod').onchange=e=>change(()=>S.tod=e.target.value);
+$('night').onclick=()=>{change(()=>S.tod=S.tod==='night'?'day':'night');if(S.tod==='night'&&!S.items.some(i=>['light','lamp'].includes(i.type)&&i.on!==false))say('חשוך כאן. הוסיפו "+ תאורה" או מנורה כדי להאיר את הסט')};
 $('title').onchange=e=>change(()=>S.title=e.target.value);
 $('len').onchange=e=>change(()=>{S.len=Math.max(1,Math.min(120,+e.target.value||10));t=Math.min(t,S.len);S.items.forEach(o=>o.kf=o.kf.filter(k=>k.t<=S.len))});
 function load(k){play(false);change(()=>{template(k);sel=null;t=0});fit()}
