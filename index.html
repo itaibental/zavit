@@ -29,6 +29,12 @@ canvas{display:block;width:100%;border-radius:4px}
 .screen{background:#000;border:2px solid #000;border-radius:4px;box-shadow:0 0 0 1px #55595d}
 .osd{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center;padding:4px 8px;min-height:24px;font-variant-numeric:tabular-nums}
 .monitor.nodata .osd{visibility:hidden}.monitor.live #oRec{color:#ff3b30}
+.q{width:16px;height:16px;padding:0;border-radius:50%;font:700 11px/14px Assistant,Arial;color:var(--teal);vertical-align:middle}
+.learning button,.learning select,.learning input,.learning textarea,.learning canvas{cursor:help!important;outline:1px dashed var(--tape)}
+.swatches{display:flex;flex-direction:column;gap:6px}.swatches>div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.sw-title{font-size:12px;color:var(--mute);min-width:88px}.swatches .sw{width:22px;height:22px;padding:0;border-radius:50%}.swatches .sw.on{outline:3px solid var(--teal);outline-offset:1px}
+.swatches .orig{font-size:12px;padding:1px 8px}.swatches input[type=color]{width:34px;height:24px;padding:1px}
+.comp{margin-top:8px}#verdict{margin:6px 0 0;padding:0 18px 0 0}#lesson .bar{margin-top:8px}
 .bat{width:24px;height:11px;border:1px solid #cfd3d6;border-radius:2px;padding:1px}.bat u{display:block;width:70%;height:100%;background:#6fdc7a}
 .mon-keys{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding-top:9px}
 .mon-keys button{font:700 10px ui-monospace,Consolas,monospace;letter-spacing:.1em;background:#26292c;color:#cfd3d6;border:1px solid #54595e;padding:3px 9px}
@@ -62,12 +68,14 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
   <button data-preset="studio">ראיון אולפן</button><button data-preset="filmset">סט קולנועי</button>
   <select id="tpl" aria-label="תבניות"><option value="">תבנית…</option><option value="studio">ראיון אולפן</option><option value="filmset">סט קולנועי</option><option value="dialog">דיאלוג בחדר</option><option value="street">רחוב</option><option value="empty">דף ריק</option></select>
   <button id="blank">לוח ריק…</button><button id="reset">איפוס</button>
+  <button id="learn" aria-pressed="false">🎓 מצב לימוד</button>
   <button id="undo">בטל</button><button id="redo">החזר</button>
   <button id="save">שמירת קובץ</button><button id="open">פתיחה</button><input type="file" id="file" accept=".json,application/json" hidden>
 </header>
 <main>
   <section>
-    <div class="bar" style="margin-bottom:8px"><label for="title"><b>שם הסצנה</b></label><input id="title" style="flex:1;min-width:140px"><button id="planPng">צלם תוכנית (PNG)</button><span id="dims" class="num"></span></div>
+    <div class="bar" style="margin-bottom:8px"><b data-head="שם הסצנה">שם הסצנה</b><input id="title" aria-label="שם הסצנה" style="flex:1;min-width:140px"><button id="planPng">צלם תוכנית (PNG)</button><span id="dims" class="num"></span></div>
+    <div class="bar"><b data-head="תוכנית רצפה">תוכנית רצפה</b></div>
     <div class="bar" id="tools"></div>
     <div class="planframe"><canvas id="plan" aria-label="תוכנית רצפה"></canvas></div>
     <p class="hint">גרירה מזיזה. העיגול הצהוב מסובב. קיר: גוררים אותו להזזה, או את הנקודות בקצוות לשינוי צורה (Alt מנתק מהקירות הסמוכים). גרירת רקע מזיזה את המפה, גלגלת מקרבת. Delete מוחק, Ctrl+D משכפל, רווח מנגן.</p>
@@ -75,7 +83,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
   </section>
   <div class="col">
     <section>
-      <div class="bar"><h2 style="margin:0">כוונת</h2><select id="cam" aria-label="מצלמה פעילה"></select><select id="rig" aria-label="סוג מצלמה"></select>
+      <div class="bar"><h2 style="margin:0" data-head="כוונת">כוונת</h2><select id="cam" aria-label="מצלמה פעילה"></select><select id="rig" aria-label="סוג מצלמה"></select>
         <select id="aspect" aria-label="יחס מסך"><option value="2.39">2.39:1</option><option value="1.85">1.85:1</option><option value="1.7778">16:9</option><option value="1.3333">4:3</option><option value="0.5625">9:16</option></select>
         <select id="tod" aria-label="שעה ביום"><option value="day">יום</option><option value="gold">שעת זהב</option><option value="night">לילה</option></select>
         <button id="night" aria-pressed="false">🌙 מצב לילה</button><span id="info" class="num"></span></div>
@@ -86,8 +94,14 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
           <canvas id="view" aria-label="תצוגת המצלמה"></canvas>
           <div class="osd"><span id="oLens"></span><span id="oStop"></span><span>24 FPS</span><span>180°</span><span>ISO 800</span><span id="oWb"></span><span id="oDist"></span></div>
         </div>
-        <div class="mon-keys"><button data-ov="grid" class="on">GRID</button><button data-ov="safe">SAFE</button><button data-ov="cross">CENTER</button><button data-ov="data" class="on">DATA</button><i></i><i></i></div>
+        <div class="mon-keys"><button data-ov="grid" class="on">⅓ GRID</button><button data-ov="safe">SAFE</button><button data-ov="cross">CENTER</button><button data-ov="data" class="on">DATA</button><i></i><i></i></div>
       </div>
+      <div class="bar comp"><b data-head="מדריך קומפוזיציה">קומפוזיציה</b>
+        <select id="guide"><option value="none">ללא מדריך</option><option value="thirds" selected>כלל השלישים</option><option value="golden">יחס הזהב</option><option value="diagonal">אלכסונים</option><option value="symmetry">סימטריה ומרכז</option></select>
+        <button id="demo" aria-pressed="false">הדגמה לתלמיד</button></div>
+      <div id="lesson" hidden>
+        <div class="bar"><span>מקם את העיניים:</span><button data-place="third-l">שליש שמאלי</button><button data-place="center">מרכז</button><button data-place="third-r">שליש ימני</button><button data-place="bad">דוגמה לא מאוזנת</button></div>
+        <ul id="verdict" role="status"></ul></div>
       <p class="hint">גלגלת: כניסה ויציאה מהפריים. Shift+גלגלת: החלפת עדשה. גרירה שמאלית: פאן וטילט. גרירה ימנית: הזזת המצלמה לצדדים, למעלה ולמטה. <span id="load">טוען מודלים…</span></p>
       <p class="hint">מודלים: דמויות <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a> (MIT) · כיסא Sheen Chair (CC0) · ספה Glam Velvet Sofa ורכב Car Concept, מתוך <a href="https://github.com/KhronosGroup/glTF-Sample-Assets">Khronos glTF Sample Assets</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), בהקטנה.</p>
     </section>
@@ -96,13 +110,13 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
   <section class="full">
     <div class="bar"><button id="play">▶ נגן</button><span id="clock" class="num"></span>
       <input type="range" id="time" min="0" step="0.05" value="0" dir="ltr" aria-label="זמן">
-      <label>אורך (ש׳) <input type="number" id="len" min="1" max="120" style="width:70px"></label>
+      <b data-head="אורך (ש׳)">אורך (ש׳)</b><label><input aria-label="אורך בשניות" type="number" id="len" min="1" max="120" style="width:70px"></label>
       <button id="key">+ נקודת מפתח</button><button id="unkey">מחק תנועה</button></div>
     <div id="keys"></div>
     <p class="hint">כדי להניע שחקן או מצלמה: בוחרים, לוחצים על נקודת מפתח, מזיזים את הזמן וגוררים למקום החדש.</p>
   </section>
   <section class="full">
-    <div class="bar" style="margin-bottom:8px"><h2 style="margin:0">רשימת שוטים וסטוריבורד</h2><button id="addShot" class="on">+ צלם פריים</button>
+    <div class="bar" style="margin-bottom:8px"><h2 style="margin:0" data-head="רשימת שוטים">רשימת שוטים וסטוריבורד</h2><button id="addShot" class="on">+ צלם פריים</button>
       <button id="pdf">ייצוא PDF</button><button id="csv">ייצוא CSV</button><button id="video">ייצוא אנימטיק</button><span id="msg" role="status"></span></div>
     <div id="shots"></div>
   </section>
@@ -119,6 +133,12 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
   <p class="hint">הסצנה הנוכחית תוחלף. אפשר להחזיר אותה עם "בטל".</p>
   <div class="bar"><button value="ok" class="on">צור לוח</button><button value="no" formnovalidate>ביטול</button></div>
 </form></dialog>
+<dialog id="helpDlg" aria-labelledby="helpH"><form method="dialog">
+  <h2 id="helpH"></h2>
+  <p><b>מה עושים עם זה</b><br><span id="helpWhat"></span></p>
+  <p><b>על מה זה משפיע</b><br><span id="helpAffects"></span></p>
+  <div class="bar"><button class="on" autofocus>הבנתי</button></div>
+</form></dialog>
 <dialog id="resetDlg" aria-labelledby="resetH"><form method="dialog">
   <h2 id="resetH">לאפס את המתכנן?</h2>
   <p>הסצנה, השוטים והסטוריבורד יוחלפו במצב ההתחלתי. אפשר להחזיר אותם עם "בטל".</p>
@@ -131,7 +151,8 @@ const TYPES={actor:{n:'שחקן',c:'#d5533f',w:.5,d:.35,h:1.75},camera:{n:'מצ�
 table:{n:'שולחן',c:'#9a7248',w:1.4,d:.8,h:.75},chair:{n:'כיסא',c:'#7b6a55',w:.5,d:.5,h:.9},sofa:{n:'ספה',c:'#56708c',w:2,d:.85,h:.8},car:{n:'רכב',c:'#8c3f5d',w:4.3,d:1.8,h:1.45},tree:{n:'עץ',c:'#4d7a45',w:1.2,d:1.2,h:3.5},
 bed:{n:'מיטה',c:'#a7b4c9',w:2.1,d:1.6,h:1,g:'ריהוט',label:1},fridge:{n:'מקרר',c:'#aab4ba',w:.7,d:.72,h:1.8,g:'ריהוט',label:1},desk:{n:'שולחן כתיבה',c:'#8a6a48',w:.7,d:1.4,h:.75,g:'ריהוט'},shelf:{n:'כוננית',c:'#6f5137',w:.35,d:1,h:1.85,g:'ריהוט'},rug:{n:'שטיח',c:'#a9574a',w:2.4,d:1.7,h:.015,g:'ריהוט'},
 tv:{n:'טלוויזיה',c:'#30343c',w:.35,d:1.25,h:1.2,g:'אלקטרוניקה',label:1},radio:{n:'רדיו',c:'#b0793f',w:.14,d:.38,h:.34,g:'אלקטרוניקה',small:1,label:1},laptop:{n:'מחשב נייד',c:'#77808a',w:.26,d:.36,h:.24,g:'אלקטרוניקה',small:1},phone:{n:'טלפון',c:'#222831',w:.16,d:.08,h:.02,g:'אלקטרוניקה',small:1},
-lamp:{n:'מנורה',c:'#e8c46a',w:.45,d:.45,h:1.6,g:'פרופס',small:1},cup:{n:'כוס',c:'#d9dee2',w:.09,d:.09,h:.11,g:'פרופס',small:1},bottle:{n:'בקבוק',c:'#3f7f5a',w:.08,d:.08,h:.3,g:'פרופס',small:1},books:{n:'ערמת ספרים',c:'#7a3e48',w:.22,d:.3,h:.18,g:'פרופס',small:1},vase:{n:'עציץ',c:'#5e8a4c',w:.3,d:.3,h:.5,g:'פרופס',small:1},box:{n:'ארגז',c:'#b08d5b',w:.5,d:.5,h:.45,g:'פרופס',small:1},suitcase:{n:'מזוודה',c:'#465a78',w:.22,d:.48,h:.68,g:'פרופס',small:1},ball:{n:'כדור',c:'#d6603a',w:.24,d:.24,h:.24,g:'פרופס',small:1}};
+lamp:{n:'מנורה',c:'#e8c46a',w:.45,d:.45,h:1.6,g:'פרופס',small:1},cup:{n:'כוס',c:'#d9dee2',w:.09,d:.09,h:.11,g:'פרופס',small:1},bottle:{n:'בקבוק',c:'#3f7f5a',w:.08,d:.08,h:.3,g:'פרופס',small:1},books:{n:'ערמת ספרים',c:'#7a3e48',w:.22,d:.3,h:.18,g:'פרופס',small:1},micdesk:{n:'מיקרופון פודקאסט',c:'#4b4f57',w:.3,d:.16,h:.36,g:'סאונד',small:1},boom:{n:'מיקרופון בום',c:'#4b4f57',w:.5,d:.5,h:2.3,g:'סאונד',label:1},
+vase:{n:'עציץ',c:'#5e8a4c',w:.3,d:.3,h:.5,g:'פרופס',small:1},box:{n:'ארגז',c:'#b08d5b',w:.5,d:.5,h:.45,g:'פרופס',small:1},suitcase:{n:'מזוודה',c:'#465a78',w:.22,d:.48,h:.68,g:'פרופס',small:1},ball:{n:'כדור',c:'#d6603a',w:.24,d:.24,h:.24,g:'פרופס',small:1}};
 const TOOLS=[['select','בחירה'],['wall','קיר'],['door','+ דלת'],['art','+ תלייה על קיר'],['measure','מדידה'],...Object.entries(TYPES).filter(([k,v])=>!v.g).flatMap(([k,v])=>k==='actor'?[[k,'+ '+v.n],['child','+ ילד/ה']]:[[k,'+ '+v.n]])];
 let S,sel=null,tool='select',t=0,playing=false,V={s:55,x:0,y:0},draft=null,hist=[],future=[],recording=false;
 const uid=()=>Math.random().toString(36).slice(2,8);
@@ -215,6 +236,8 @@ function drawPlan(){const d=size(pc),w=pc.clientWidth,h=pc.clientHeight,ink=css(
     if(o.type==='actor'){px.beginPath();px.ellipse(0,0,D/2,W/2,0,0,TAU);px.fill();px.beginPath();px.arc(D/3,0,D/4,0,TAU);px.fillStyle='#fff';px.fill()}
     else if(o.type==='tree'){px.beginPath();px.arc(0,0,W/2,0,TAU);px.fill()}
     else if(o.type==='camera'){px.fillRect(-W/2,-D/2,W*.7,D);px.beginPath();px.moveTo(W*.2,0);px.lineTo(W/2,-D/2);px.lineTo(W/2,D/2);px.fill()}
+    else if(o.type==='table'&&(o.shape==='round'||o.shape==='oval')){px.beginPath();px.ellipse(0,0,W/2,D/2,0,0,TAU);px.fill()}
+    else if(o.type==='boom'){const R=(o.reach??1.4)*V.s;line(px,[-.35*V.s,0],[R,0],ink,3);px.beginPath();px.arc(0,0,Math.max(6,W*.3),0,TAU);px.fill();px.beginPath();px.ellipse(R,0,Math.max(7,.2*V.s),Math.max(4,.07*V.s),0,0,TAU);px.fill()}
     else px.fillRect(-W/2,-D/2,W,D);
     if(sel===o.id){px.strokeStyle=ink;px.lineWidth=1.5;px.strokeRect(-W/2-4,-D/2-4,W+8,D+8)}
     px.restore();
@@ -426,14 +449,57 @@ function lightFields(o){const def=o.type==='lamp'?'#ffc583':'#ffe4bd',col=o.colo
   field('צבע חופשי',col,{type:'color'},v=>o.color=String(v));
   if(o.type==='light'){field('זווית אלומה (°)',o.beam??86,{type:'number',step:5,min:15,max:160},v=>o.beam=v);field('מכוון לגובה (מ׳)',o.aim??.9,{type:'number',step:.1,min:0,max:5},v=>o.aim=v)}
   const b=document.createElement('button');b.textContent=o.on===false?'הדלק אור':'כבה אור';b.onclick=()=>change(()=>o.on=o.on===false);$('props').append(b)}
+const TABLES=[['rect','מלבני','rect',1.4,.8,.75],['round','עגול','round',1.1,1.1,.75],['oval','אובלי','oval',2,1.1,.75],['high','גבוה (בר)','round',.7,.7,1.1],['highrect','מלבני גבוה','rect',1.6,.7,1.05],['coffee','שולחן סלון נמוך','oval',1.1,.6,.42]];
+function tableFields(o){choice('סוג שולחן',o.kind||'rect',TABLES.map(k=>[k[0],k[1]]),v=>{const k=TABLES.find(x=>x[0]===v);Object.assign(o,{kind:v,shape:k[2],w:k[3],d:k[4],h:k[5]});
+    for(const i of S.items)if(TYPES[i.type].small){const p=pose(i);if(Math.abs(p.x-o.x)<o.w/2+.1&&Math.abs(p.y-o.y)<o.d/2+.1)i.elev=surfaceAt(i)}});
+  field('רוחב (מ׳)',o.w||1.4,{type:'number',step:.05,min:.3,max:6},v=>o.w=v);field('עומק (מ׳)',o.d||.8,{type:'number',step:.05,min:.3,max:4},v=>o.d=v)}
+const PALETTE={top:['#c0392b','#2e6fdb','#1f8a5b','#f2c230','#7b4bb0','#f4f4f0','#1d1f24','#e8799f'],bottom:['#1f2a44','#3d6a9e','#1c1c1e','#b59a6a','#6b6f76','#7a2f2f'],hair:['#141110','#4a2e1d','#8a5a32','#d9b56a','#a8432a','#b9b9b9','#3b6fd1','#d0489a'],skin:['#f1c9a5','#dca47c','#c08259','#9a6240','#6e442c','#4d2f20']};
+function colorFields(o){const box=document.createElement('div');box.className='full swatches';
+  for(const[key,label]of[['top','צבע חולצה'],['bottom','צבע מכנסיים'],['hair','צבע שיער'],['skin','צבע עור']]){
+    const row=document.createElement('div'),title=document.createElement('span'),cur=o.colors?.[key];title.className='sw-title';title.append(helpTitle(label));row.append(title);
+    const set=v=>change(()=>{const c={...o.colors};if(v)c[key]=v;else delete c[key];if(Object.keys(c).length)o.colors=c;else delete o.colors});
+    const orig=document.createElement('button');orig.type='button';orig.textContent='מקורי';orig.className='orig'+(cur?'':' on');orig.onclick=()=>set('');row.append(orig);
+    for(const col of PALETTE[key]){const b=document.createElement('button');b.type='button';b.className='sw'+(cur===col?' on':'');b.style.background=col;b.setAttribute('aria-label',label+' '+col);b.onclick=()=>set(col);row.append(b)}
+    const free=document.createElement('input');free.type='color';free.value=cur||PALETTE[key][0];free.setAttribute('aria-label',label+' חופשי');free.onchange=()=>set(free.value);row.append(free);box.append(row)}
+  $('props').append(box)}
 function shotFields(o){const f=framing(o,t),ac=S.items.filter(i=>i.type==='actor');
   if(ac.length>1)choice('מצלמים את',o.subject&&ac.some(a=>a.id===o.subject)?o.subject:'',[['','אוטומטי (במרכז הפריים)'],...ac.map(a=>[a.id,a.name])],v=>o.subject=v);
   choice('סוג שוט',f.type||'',[...(f.type?[]:[['',f.a?'הדמות מחוץ לפריים':'אין דמות בסצנה']]),...SHOTS.map(k=>[k[0],k[1]])],v=>{if(v&&f.a)compose(o,{type:v});else if(v)say('הוסיפו קודם שחקן')});
   choice('זווית צילום',f.angle,ANGLES,v=>compose(o,{angle:v}));
   if(f.a)choice('צד הדמות',f.side,SIDES.map(k=>[k[0],k[1]]),v=>compose(o,{side:v}))}
-const OV={grid:true,safe:false,cross:false,data:true};
+const OV={grid:true,safe:false,cross:false,data:true};let lesson=false;
+function drawGuide(g,w,h,d){const kind=$('guide').value;if(!OV.grid||kind==='none')return;const col=lesson?'#ffd23f':'#ffffff66',wd=d*(lesson?1.8:1);
+  const grid=a=>{for(const k of[a,1-a]){line(g,[w*k,0],[w*k,h],col,wd);line(g,[0,h*k],[w,h*k],col,wd)}if(lesson)for(const x of[a,1-a])for(const y of[a,1-a]){g.beginPath();g.arc(w*x,h*y,7*d,0,TAU);g.fillStyle='#ffd23f';g.fill()}};
+  if(kind==='thirds')grid(1/3);else if(kind==='golden')grid(.382);
+  else if(kind==='diagonal'){line(g,[0,0],[w,h],col,wd);line(g,[w,0],[0,h],col,wd);const k=Math.min(w,h);line(g,[0,h],[k,0],col,d);line(g,[w,h],[w-k,0],col,d)}
+  else{line(g,[w/2,0],[w/2,h],col,wd);line(g,[0,h/2],[w,h/2],col,wd);g.beginPath();g.ellipse(w/2,h/2,h*.3,h*.3,0,0,TAU);g.strokeStyle=col;g.lineWidth=wd;g.stroke()}}
+/* where a point of the set lands in the frame: 0..1 from the left and from the top */
+function project(cam,time,x,height,y){const p=pose(cam,time),tl=cam.tilt*Math.PI/180,roll=(cam.roll||0)*Math.PI/180,f=[Math.cos(p.r)*Math.cos(tl),Math.sin(tl),Math.sin(p.r)*Math.cos(tl)],r0=[-Math.sin(p.r),0,Math.cos(p.r)];
+  const u0=[r0[1]*f[2]-r0[2]*f[1],r0[2]*f[0]-r0[0]*f[2],r0[0]*f[1]-r0[1]*f[0]],r=r0.map((v,i)=>v*Math.cos(roll)+u0[i]*Math.sin(roll)),u=u0.map((v,i)=>v*Math.cos(roll)-r0[i]*Math.sin(roll));
+  const q=[x-p.x,height-cam.h,y-p.y],dot=a=>a[0]*q[0]+a[1]*q[1]+a[2]*q[2],z=dot(f),V0=vertical(cam,time),a=Number($('aspect').value);
+  return z<=.05?null:{x:.5+dot(r)/(z*V0*a),y:.5-dot(u)/(z*V0)}}
+function eyes(cam,time){const a=subjectOf(cam,time);if(!a)return null;const s=body(a,time),at=project(cam,time,s.x,s.eye,s.y);return at&&at.x>-.2&&at.x<1.2&&at.y>-.3&&at.y<1.3?{a,s,at}:null}
+/* turn and tilt the camera (it stays in place) until the eyes sit at the wanted spot */
+function placeEyes(cam,nx,ny){const a=subjectOf(cam,t);if(!a){say('הוסיפו קודם שחקן');return}cam.subject=a.id;const s=body(a,t),p=pose(cam,t),flat=Math.hypot(s.x-p.x,s.y-p.y),V0=vertical(cam,t),A=Number($('aspect').value);
+  let r=Math.atan2(s.y-p.y,s.x-p.x)-Math.atan((nx-.5)*V0*A),tilt=(Math.atan2(s.eye-cam.h,flat)-Math.atan((.5-ny)*V0))*180/Math.PI;cam.roll=0;
+  for(let i=0;i<8;i++){setPose(cam,{r});cam.tilt=Math.max(-89,Math.min(89,tilt));const q=project(cam,t,s.x,s.eye,s.y);if(!q)break;r+=Math.atan((q.x-nx)*V0*A)*.8;tilt+=Math.atan((ny-q.y)*V0)*180/Math.PI*.8}
+  setPose(cam,{r});cam.tilt=+tilt.toFixed(1)}
+function verdict(cam,time){const e=cam&&eyes(cam,time);if(!e)return['אין דמות בפריים. הוסיפו שחקן וכוונו אליו את המצלמה.'];
+  const{x,y}=e.at,near=(v,k)=>Math.abs(v-k)<.055,out=[],kind=$('guide').value,marks=kind==='golden'?[.382,.618]:[1/3,2/3],line1=kind==='golden'?'קו יחס הזהב':'קו השליש';
+  if(x<0||x>1||y<0||y>1)return[`העיניים של ${e.a.name} מחוץ לפריים.`];
+  if(near(x,marks[0])||near(x,marks[1]))out.push(`✓ ${e.a.name} על ${line1} האנכי. הפריים דינמי ומשאיר אוויר בצד אחד.`);else if(near(x,.5))out.push(`• ${e.a.name} במרכז. מתאים לסימטריה, לעימות או לפנייה ישירה למצלמה.`);else out.push(`✗ ${e.a.name} לא על קו ולא במרכז. זה נראה מקרי.`);
+  if(near(y,marks[0]))out.push(`✓ העיניים על ${line1} העליון.`);else if(y<marks[0])out.push('✗ העיניים גבוה מדי, חסר מרווח מעל הראש (headroom).');else out.push('✗ העיניים נמוך מדי, יש יותר מדי מרווח מעל הראש.');
+  const p=pose(cam,time),side=Math.cos(e.s.r)*-Math.sin(p.r)+Math.sin(e.s.r)*Math.cos(p.r);
+  if(Math.abs(side)>.35){const good=side>0?x<.47:x>.53;out.push(good?'✓ יש מרווח מבט: יש מקום בצד שאליו הדמות פונה.':'✗ אין מרווח מבט: הדמות פונה אל קצה הפריים הקרוב אליה.')}
+  return out}
+function teach(g,cam,w,h,d){const e=eyes(cam,t);if(!e)return;const x=e.at.x*w,y=e.at.y*h;g.beginPath();g.arc(x,y,13*d,0,TAU);g.strokeStyle='#4de1ff';g.lineWidth=2.5*d;g.stroke();text(g,'עיניים',x,y-18*d,'#4de1ff',`700 ${12*d}px Assistant,Arial`)}
+let lastVerdict='';
+function showVerdict(cam){$('lesson').hidden=!lesson;if(!lesson)return;const lines=verdict(cam,t),key=lines.join('|');if(key===lastVerdict)return;lastVerdict=key;$('verdict').replaceChildren(...lines.map(v=>{const li=document.createElement('li');li.textContent=v;return li}))}
+$('guide').onchange=()=>{OV.grid=$('guide').value!=='none';document.querySelector('[data-ov=grid]').classList.toggle('on',OV.grid);draw()};
+$('demo').onclick=()=>{lesson=!lesson;$('demo').classList.toggle('on',lesson);$('demo').setAttribute('aria-pressed',lesson);if(lesson&&$('guide').value==='none'){$('guide').value='thirds';OV.grid=true}draw()};
+document.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{const c=activeCam();if(!c){say('הוסיפו קודם מצלמה');return}const k=$('guide').value==='golden'?.382:1/3,[nx,ny]={'third-l':[k,k],center:[.5,k],'third-r':[1-k,k],bad:[.86,.66]}[b.dataset.place];change(()=>placeEyes(c,nx,ny))});
 function overlays(g,w,h,d){
-  if(OV.grid)for(const k of[1/3,2/3]){line(g,[w*k,0],[w*k,h],'#ffffff40',d);line(g,[0,h*k],[w,h*k],'#ffffff40',d)}
+  drawGuide(g,w,h,d);
   if(OV.safe)for(const m of[.05,.1]){g.strokeStyle=m<.08?'#ffffff99':'#f2b705bb';g.lineWidth=d;g.strokeRect(w*m,h*m,w*(1-2*m),h*(1-2*m))}
   if(OV.cross){const r=14*d;line(g,[w/2-r,h/2],[w/2+r,h/2],'#ffffffcc',d*1.5);line(g,[w/2,h/2-r],[w/2,h/2+r],'#ffffffcc',d*1.5)}
   const c=Math.min(w,h)*.09,m=8*d;for(const[x,y,sx,sy]of[[m,m,1,1],[w-m,m,-1,1],[m,h-m,1,-1],[w-m,h-m,-1,-1]]){line(g,[x,y],[x+c*sx,y],'#fff',d*2);line(g,[x,y],[x,y+c*sy],'#fff',d*2)}}
@@ -446,9 +512,9 @@ function monitorData(cam){const two=n=>String(n).padStart(2,'0'),f=Math.floor(t*
   $('oWb').textContent={day:'5600K',gold:'4300K',night:'3200K'}[S.tod]||'5600K';$('oDist').textContent=u?u.toFixed(1)+'m':''}
 document.querySelectorAll('[data-ov]').forEach(b=>b.onclick=()=>{const k=b.dataset.ov;OV[k]=!OV[k];b.classList.toggle('on',OV[k]);document.querySelector('.monitor').classList.toggle('nodata',!OV.data);draw()});
 function drawView(){const a=Number($('aspect').value);vc.style.aspectRatio=a;vc.style.width=a<1?'50%':'100%';const d=size(vc),cam=activeCam();render(vc,vc.width,vc.height,cam,t);
-  monitorData(cam);
+  monitorData(cam);showVerdict(cam);
   if(!cam){$('info').textContent='';return}
-  const g=vc.getContext('2d');if(!recording)overlays(g,vc.width,vc.height,d);
+  const g=vc.getContext('2d');if(!recording){overlays(g,vc.width,vc.height,d);if(lesson)teach(g,cam,vc.width,vc.height,d)}
   const s=shotSize(cam,t),f=focalAt(cam,t)/1000,H=f*f/(cam.ap*.000019)+f,u=s.dist;let dof='';
   if(cam.rig==='phone'){dof=u?` · ${u.toFixed(1)} מ׳ · פוקוס עמוק`:''}else if(u){const near=u*(H-f)/(H+u-2*f),far=u<H?u*(H-f)/(H-u):Infinity;dof=` · ${u.toFixed(1)} מ׳ · עומק שדה ${near.toFixed(1)}–${far===Infinity?'∞':far.toFixed(1)}`}
   $('info').textContent=`${Math.round(focalAt(cam,t))}mm · ${s.label} · ${angleName(cam,t)} · גובה ${(+cam.h).toFixed(2)} מ׳${dof}`}
@@ -457,9 +523,9 @@ function checks(){const ac=S.items.filter(i=>i.type==='actor'),out=[];
   $('checks').textContent=out.join(' ')}
 function draw(){drawPlan();drawView();checks();const bb=bounds();$('dims').textContent=bb&&(S.walls.length||S.size)?`גודל הסט: רוחב ${metric(bb.w)} × אורך ${metric(bb.h)}`:'';$('time').value=t;$('clock').textContent=t.toFixed(1)+' / '+S.len+' ש׳'}
 /* panels */
-function field(label,value,attrs,on){const l=document.createElement('label');l.textContent=label;const i=document.createElement('input');Object.assign(i,attrs);i.value=value;i.id='f-'+label;
+function field(label,value,attrs,on){const l=document.createElement('label');l.append(helpTitle(label));const i=document.createElement('input');i.setAttribute('aria-label',label);Object.assign(i,attrs);i.value=value;i.id='f-'+label;
   i.onchange=()=>{const v=i.type==='number'?parseFloat(i.value):i.value;if(i.type==='number'&&!(v>=+i.min&&v<=+i.max)){i.value=value;return}change(()=>on(v))};l.append(i);$('props').append(l)}
-function choice(label,value,opts,on){const l=document.createElement('label');l.textContent=label;const s=document.createElement('select');s.id='f-'+label;s.append(...opts.map(([v,n])=>new Option(n,v)));s.value=value;s.onchange=()=>change(()=>on(s.value));l.append(s);$('props').append(l)}
+function choice(label,value,opts,on){const l=document.createElement('label');l.append(helpTitle(label));const s=document.createElement('select');s.setAttribute('aria-label',label);s.id='f-'+label;s.append(...opts.map(([v,n])=>new Option(n,v)));s.value=value;s.onchange=()=>change(()=>on(s.value));l.append(s);$('props').append(l)}
 function actionPanel(o){const now=Math.round(t*10)/10,acts=o.acts||[],cur=actionAt(o,t),active=acts.filter(k=>k.t<=t+.001).pop();
   const head=document.createElement('b');head.className='full';head.textContent=active?`מה הדמות עושה (החל מ־${active.t} ש׳)`:'מה הדמות עושה (מההתחלה)';$('props').append(head);
   const set=(key,v)=>{if(!o.act&&!o.pose&&o.h<1.45)o.h=1.75;const base=baseAction(o);const k=(o.acts||[]).filter(k=>k.t<=t+.001).pop();if(k)k[key]=v;else o.act={...base,[key]:v};if(!o.act)o.act=base};
@@ -486,8 +552,10 @@ function refresh(){
       if(o.rig==='dolly')dollyField(o);field('עדשה (מ״מ)',o.focal,{type:'number',min:12,max:200},v=>{o.focal=v;delete o.ownLens});field('טילט (°)',o.tilt,{type:'number',min:-89,max:89},v=>o.tilt=v);field('הטיה הצידה (°)',o.roll||0,{type:'number',step:5,min:-45,max:45},v=>o.roll=v);field('צמצם (T)',o.ap,{type:'number',step:.1,min:1,max:22},v=>o.ap=v)}
     if(!['actor','camera','light'].includes(o.type))field('מעל הרצפה (מ׳)',o.elev||0,{type:'number',step:.05,min:0,max:5},v=>o.elev=v);
     if(o.type==='light'||o.type==='lamp')lightFields(o);
+    if(o.type==='table')tableFields(o);if(o.type==='boom')field('אורך זרוע הבום (מ׳)',o.reach??1.4,{type:'number',step:.1,min:.4,max:3},v=>o.reach=v);
     if(o.type==='actor'){const i=S.items.filter(x=>x.type==='actor').indexOf(o);
       choice('דמות',o.model||['f1','m1','f2','m2'][i%4],[['f1','אישה 1'],['f2','אישה 2'],['m1','גבר 1'],['m2','גבר 2'],['c1','ילדה 1'],['c2','ילדה 2'],['c3','ילד 1'],['c4','ילד 2']],v=>{const kid=/^c/.test(v),was=/^c/.test(o.model||'');o.model=v;if(kid!==was)o.h=kid?1.25:1.75});
+      colorFields(o);
       actionPanel(o)}
     for(const[txt,fn]of[['שכפל',dup],['מחק',del]]){const b=document.createElement('button');b.textContent=txt;b.onclick=fn;$('props').append(b)}}
   else $('props').textContent='בחרו פריט בתוכנית כדי לערוך אותו.';
@@ -509,7 +577,7 @@ function dup(){const o=byId(sel);if(o)change(()=>{const c=JSON.parse(JSON.string
 function setTool(k){tool=k;draft=null;if(k==='wall')say('גררו קיר, או לחצו נקודה אחר נקודה. Esc לסיום');if(k==='door')say('לחצו על קיר כדי להוסיף דלת');if(k==='art')say('לחצו על קיר, בצד שבו תרצו לתלות');const ps=$('propTool');if(ps&&!TYPES[k]?.g)ps.value='';[...$('tools').children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));draw()}
 for(const[k,n]of TOOLS){const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.onclick=()=>setTool(k);$('tools').append(b)}
 {const s=document.createElement('select');s.id='propTool';s.setAttribute('aria-label','הוספת אביזר');s.append(new Option('+ אביזר…',''));
-  for(const g of['ריהוט','אלקטרוניקה','פרופס']){const og=document.createElement('optgroup');og.label=g;for(const[k,v]of Object.entries(TYPES))if(v.g===g)og.append(new Option(v.n,k));s.append(og)}
+  for(const g of['סאונד','ריהוט','אלקטרוניקה','פרופס']){const og=document.createElement('optgroup');og.label=g;for(const[k,v]of Object.entries(TYPES))if(v.g===g)og.append(new Option(v.n,k));s.append(og)}
   s.onchange=()=>{if(s.value){setTool(s.value);say('לחצו בתוכנית כדי להניח')}};$('tools').append(s)}
 function surfaceAt(o){let top=0;for(const s of S.items){if(s===o||!['table','desk','fridge','shelf','bed','box'].includes(s.type))continue;const p=pose(s),q=pose(o),c=Math.cos(p.r),n=Math.sin(p.r),dx=q.x-p.x,dy=q.y-p.y,T=TYPES[s.type];
     if(Math.abs(dx*c+dy*n)<=(s.w||T.w)/2&&Math.abs(-dx*n+dy*c)<=(s.d||T.d)/2)top=Math.max(top,(s.type==='bed'?s.h*.56:s.h)+(s.elev||0))}return +top.toFixed(3)}
@@ -617,6 +685,92 @@ $('video').onclick=()=>{const c=activeCam();if(!c){say('הוסיפו קודם מ
   rec.onstop=()=>{recording=false;give(safe()+(type.includes('mp4')?'.mp4':'.webm'),new Blob(parts,{type}))};
   say('מקליט… '+S.len+' שניות');rec.start();play(true);const w=setInterval(()=>{if(t>=S.len||!playing){clearInterval(w);rec.stop();play(false)}},100)};
 function fit(quiet){const pts=[...(S.size?[[-S.size.w/2,-S.size.h/2],[S.size.w/2,S.size.h/2]]:[]),...S.items.map(i=>[i.x,i.y]),...S.walls.flatMap(w=>[[w.x1,w.y1],[w.x2,w.y2]])];if(!pts.length){V={s:55,x:0,y:0}}else{const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);V={x:(a+b)/2,y:(c+d)/2,s:Math.max(8,Math.min(90,pc.clientWidth/(b-a+2.5),pc.clientHeight/(d-c+2.5)))}}if(quiet!==true)draw()}
+/* ---- lessons: what each control does and what it changes in the picture ---- */
+const HELP={
+'שם':['שם הפריט','נותנים לשחקן, למצלמה או לאביזר שם ברור.','השם מופיע בתוכנית, ברשימת השוטים ובייצוא, כך שהצוות יודע על מה מדובר.'],
+'גובה (מ׳)':['גובה הפריט','קובעים את הגובה במטרים.','משפיע על קו העיניים, על ההסתרה בין פריטים ועל גודלם בפריים.'],
+'גובה מצלמה (מ׳)':['גובה מצלמה','מרימים או מורידים את המצלמה. גובה עיניים של אדם עומד הוא בערך 1.6 מ׳.','מצלמה נמוכה גורמת לדמות להיראות חזקה. מצלמה גבוהה מקטינה אותה.'],
+'כיוון (°)':['כיוון','מסובבים את הפריט. אפשר גם לגרור את העיגול הצהוב בתוכנית.','אצל מצלמה זה הפאן: מה נכנס לפריים. אצל שחקן: לאן הוא פונה.'],
+'מצלמים את':['נושא השוט','בוחרים איזו דמות היא מרכז השוט.','סוג השוט, הזווית והניתוח נמדדים ביחס לדמות הזו.'],
+'סוג שוט':['סוג שוט (גודל פריים)','מתקריב קיצוני (עיניים) דרך מדיום (מהמותניים) ועד שוט רחב. המצלמה זזה לבד למרחק המתאים.','תקריב מדגיש רגש. מדיום טוב לדיאלוג. שוט רחב מציג את המקום והיחסים בתוכו.'],
+'זווית צילום':['זווית צילום','בוחרים מאיזה גובה מסתכלים על הדמות.','גובה עיניים ניטרלי, זווית גבוהה מחלישה, נמוכה מעצימה, מבט על מראה את המרחב, ומבט תולעת מאיים או הרואי.'],
+'צד הדמות':['צד הצילום','מקיפים את הדמות: חזית, שלושת רבעי, פרופיל, מאחורי הכתף או גב.','חזית יוצרת קשר ישיר, פרופיל ריחוק, ומאחורי הכתף מכניס את הצופה לשיחה.'],
+'סוג מצלמה':['סוג מצלמה (תמיכה)','חצובה, כתף, סטדיקאם, דולי, עדשת זום או טלפון.','משפיע על תחושת התנועה: חצובה יציבה, כתף רועדת ותיעודית, סטדיקאם מרחף, דולי מתקרב בצורה חלקה.'],
+'זום עד (מ״מ)':['זום','קובעים לאיזה אורך מוקד העדשה תגיע עד סוף הסצנה.','הזום מגדיל את התמונה בלי להזיז את המצלמה, ולכן הפרספקטיבה לא משתנה.'],
+'תנועת דולי קדימה (מ׳)':['תנועת דולי','כמה מטרים המצלמה נוסעת קדימה (מספר שלילי: אחורה).','בניגוד לזום, הפרספקטיבה משתנה והרקע זז ביחס לדמות.'],
+'עדשה (מ״מ)':['אורך מוקד','מספר קטן (18 מ״מ) הוא עדשה רחבה. מספר גדול (85 מ״מ) הוא עדשה ארוכה.','עדשה רחבה מגדילה עומק ומעוותת מקרוב. עדשה ארוכה משטחת, מקרבת את הרקע ומצמצמת את עומק השדה.'],
+'טילט (°)':['טילט','מטים את המצלמה למעלה (חיובי) או למטה (שלילי).','משנה את מיקום קו האופק ואת המרווח מעל הראש.'],
+'הטיה הצידה (°)':['הטיה הולנדית','מגלגלים את המצלמה כך שהאופק אלכסוני.','יוצרת תחושת חוסר איזון, מתח או בלבול. משתמשים במידה.'],
+'צמצם (T)':['צמצם','מספר נמוך (T1.4) הוא פתח גדול. מספר גבוה (T11) הוא פתח קטן.','קובע את עומק השדה: צמצם פתוח מטשטש רקע, צמצם סגור משאיר הכול חד. בהדמיה זו הוא משפיע על נתוני עומק השדה, לא על הטשטוש בתמונה.'],
+'מעל הרצפה (מ׳)':['הרמה מהרצפה','מציבים פריט על שולחן, מדף או באוויר.','משפיע על מה נראה בפריים ובאיזה גובה.'],
+'עוצמה (%)':['עוצמת אור','מחזקים או מחלישים את הפנס.','יחס העוצמות בין אור מפתח לאור מילוי קובע את הניגוד: יחס גדול נראה דרמטי.'],
+'גוון':['גוון האור','בוחרים אור חם, ניטרלי, קר או ג׳ל צבעוני.','צבע האור קובע מצב רוח ושעה: חם לשקיעה ולבית, כחול ללילה.'],
+'צבע חופשי':['צבע אור מותאם','בוחרים כל צבע לפנס.','צובע את הדמות ואת הקירות באזור האלומה.'],
+'זווית אלומה (°)':['זווית אלומה','אלומה צרה מרוכזת, אלומה רחבה מפוזרת.','קובעת איזה חלק מהסט מואר וכמה נשאר בצל.'],
+'מכוון לגובה (מ׳)':['כיוון הפנס','לאיזה גובה הפנס מכוון.','כיוון אל הפנים מאיר את המשחק. כיוון אל הקיר מאיר את הרקע.'],
+'דמות':['בחירת דמות','מחליפים את המודל: אישה, גבר או ילד.','משנה מראה וגובה, ולכן גם את קו העיניים.'],
+'צבע חולצה':['צבע חולצה','בוחרים צבע לבגד העליון.','צבע שמנוגד לרקע מושך את העין. צבע דומה מטמיע את הדמות.'],
+'צבע מכנסיים':['צבע מכנסיים','בוחרים צבע לבגד התחתון.','משלים את לוח הצבעים של הסצנה.'],
+'צבע שיער':['צבע שיער','משנים את צבע השיער.','עוזר להבדיל בין דמויות ולהפריד את הראש מהרקע.'],
+'צבע עור':['צבע עור','משנים את גוון העור.','משפיע על התאורה הנדרשת: כדאי לבדוק את החשיפה מחדש.'],
+'תנוחה':['תנוחה','עמידה, ישיבה, שכיבה, הליכה ועוד.','משנה את גובה העיניים ואת הקומפוזיציה.'],
+'פעולה':['פעולה','מה הדמות עושה בידיים או בראש.','תנועה מושכת את עין הצופה.'],
+'מסתכל/ת על':['כיוון מבט','הדמות מפנה את הראש אל דמות או מצלמה.','המבט מוביל את הצופה. משאירים מרווח בפריים לכיוון המבט.'],
+'סוג שולחן':['סוג שולחן','מלבני, עגול, אובלי, גבוה או נמוך.','שולחן עגול או אובלי נוח לפודקאסט. הגובה משפיע על מה מסתיר את הדמויות.'],
+'רוחב (מ׳)':['רוחב','קובעים את הרוחב במטרים.','משפיע על התפוסה בסט ובפריים.'],
+'עומק (מ׳)':['עומק','קובעים את עומק השולחן.','משפיע על המרחק בין היושבים.'],
+'אורך זרוע הבום (מ׳)':['זרוע בום','כמה רחוק המיקרופון מגיע מהמעמד.','המיקרופון צריך להיות קרוב לפה אבל מחוץ לפריים. בדקו בכוונת שהוא לא נכנס.'],
+'אורך הקיר (מ׳)':['אורך קיר','מאריכים או מקצרים את הקיר.','משנה את גודל החדר ואת המקום למצלמה.'],
+'פתיחה (°)':['פתיחת דלת','0 היא דלת סגורה.','דלת פתוחה יוצרת עומק וכניסות ויציאות.'],
+'סוג':['סוג התלייה','תמונה, פוסטר, חלון, מסך, ניאון, שלט או שעון.','עיצוב הרקע מספר על המקום ועל הדמות.'],
+'ציור':['סגנון ציור','בוחרים מה מופיע במסגרת.','צבעים חזקים ברקע מתחרים בדמות.'],
+'כיתוב':['כיתוב','הטקסט שיופיע.','טקסט בפריים מושך עין, לכן שימו לב למיקומו.'],
+'צבע':['צבע השלט','בוחרים צבע.','משפיע על לוח הצבעים של הרקע.'],
+'גובה התלוי (מ׳)':['גובה התמונה','גודל התלייה מלמעלה למטה.','משפיע על כמה היא בולטת.'],
+'מרכז מעל הרצפה (מ׳)':['מיקום בגובה','באיזה גובה תלוי המרכז.','היזהרו שמסגרת לא ״תצמח״ מראש הדמות.'],
+'שם הסצנה':['שם הסצנה','נותנים שם לסצנה.','מופיע בתוכנית המצולמת ובקבצי הייצוא.'],
+'אורך (ש׳)':['אורך הסצנה','כמה שניות נמשכת הסצנה.','קובע את משך התנועות והאנימטיק.'],
+'מדריך קומפוזיציה':['מדריך קומפוזיציה','קווי עזר על המוניטור: שלישים, יחס הזהב, אלכסונים או סימטריה.','עוזר להחליט איפה למקם את הדמות. הקווים לא מופיעים בפריים המצולם.'],
+'כוונת':['כוונת ומוניטור','כך נראה הפריים דרך המצלמה הנבחרת.','כל שינוי במצלמה, בשחקנים או בתאורה מופיע כאן מיד.'],
+'תוכנית רצפה':['תוכנית רצפה','מבט מלמעלה. גוררים פריטים, מצלמות וקירות.','המרחקים כאן קובעים את גודל השוט והפרספקטיבה.'],
+'רשימת שוטים':['רשימת שוטים וסטוריבורד','אוסף הפריימים שצילמתם, עם הערות.','זו תוכנית העבודה ליום הצילום.'],
+'#cam':['מצלמה פעילה','בוחרים דרך איזו מצלמה רואים.','מחליף את הפריים במוניטור ואת מה שיצולם.'],
+'#aspect':['יחס מסך','היחס בין רוחב הפריים לגובהו.','2.39 קולנועי ורחב, 16:9 לטלוויזיה ולרשת, 9:16 לטלפון.'],
+'#tod':['שעה ביום','יום, שעת זהב או לילה.','משנה את האור הטבעי, את הצללים ואת השמיים.'],
+'#night':['מצב לילה','מחשיך את הסט.','בחושך רק הפנסים, המנורות והמסכים מאירים, כך שרואים מה כל אחד תורם.'],
+'#demo':['הדגמה לתלמיד','מסמן את העיניים ואת קווי הקומפוזיציה ונותן משוב.','לחצו על כפתורי המיקום והשוו בין פריים מאוזן ללא מאוזן.'],
+'#planPng':['צילום תוכנית','מוריד תמונה של תוכנית הרצפה.','שימושי לצוות התאורה והמצלמה.'],
+'#blank':['לוח ריק','פותח סט חדש במידות ובצורה שתבחרו.','מחליף את הסצנה הנוכחית.'],
+'#reset':['איפוס','מחזיר את המתכנן למצב ההתחלתי.','מוחק את הסצנה והשוטים. אפשר לבטל.'],
+'#tpl':['תבניות','טוען סט מוכן לדוגמה.','מחליף את הסצנה הנוכחית.'],
+'#undo':['בטל','מחזיר צעד אחד אחורה.','על השינוי האחרון.'],'#redo':['החזר','משחזר צעד שבוטל.','על השינוי האחרון שבוטל.'],
+'#save':['שמירת קובץ','שומר את הסצנה לקובץ.','כדי לגבות או להעביר למחשב אחר.'],'#open':['פתיחה','טוען קובץ סצנה שנשמר.','מחליף את הסצנה הנוכחית.'],
+'#play':['נגן','מריץ את הסצנה בזמן.','מציג תנועות שחקנים ומצלמה.'],'#time':['ציר זמן','בוחרים רגע בסצנה.','המיקומים והפעולות מוצגים לאותו רגע.'],
+'#key':['נקודת מפתח','שומר את מיקום הפריט ברגע הנוכחי.','שתי נקודות ומעלה יוצרות תנועה.'],'#unkey':['מחק תנועה','מבטל את כל נקודות המפתח של הפריט.','הפריט נשאר במקום.'],
+'#addShot':['צלם פריים','שומר את הפריים והתוכנית לרשימת השוטים.','בונה את הסטוריבורד.'],'#pdf':['ייצוא PDF','מוריד סטוריבורד להדפסה.','כולל פריימים, תוכניות והערות.'],'#csv':['ייצוא CSV','מוריד טבלת שוטים.','נפתח בגיליון אלקטרוני.'],'#video':['ייצוא אנימטיק','מקליט סרטון של הסצנה מהמצלמה הפעילה.','בודקים קצב ותנועה לפני הצילום.'],
+'#propTool':['הוספת אביזר','מיקרופונים, ריהוט, אלקטרוניקה ופרופס.','בוחרים ואז לוחצים בתוכנית.'],
+'k:select':['בחירה','בוחרים וגוררים פריטים וקירות.','משנה מיקום.'],'k:wall':['קיר','גוררים, או לוחצים נקודה אחר נקודה.','בונה את צורת החדר.'],'k:door':['דלת','לוחצים על קיר.','פותח מעבר ועומק.'],'k:art':['תלייה על קיר','לוחצים על קיר ובוחרים מה לתלות.','מעצב את הרקע.'],'k:measure':['מדידה','גוררים בין שתי נקודות.','בודקים מרחקי מצלמה ומיקוד.'],
+'k:actor':['שחקן','מוסיפים דמות בוגרת.','הדמות היא נושא השוט.'],'k:child':['ילד/ה','מוסיפים דמות ילד.','גובה עיניים נמוך יותר, לכן כדאי להנמיך את המצלמה.'],'k:camera':['מצלמה','מוסיפים מצלמה.','נותנת עוד זווית. שמרו על קו 180 המעלות.'],'k:light':['תאורה','מוסיפים פנס צילום.','מאיר ויוצר צללים.'],
+'k:table':['שולחן','מוסיפים שולחן ובוחרים את סוגו בפרטים.','בסיס לאביזרים ולמיקרופונים.'],'k:chair':['כיסא','מוסיפים כיסא.','מקום ישיבה לדמות.'],'k:sofa':['ספה','מוסיפים ספה.','אזור ישיבה.'],'k:car':['רכב','מוסיפים רכב.','אלמנט גדול לסצנות חוץ.'],'k:tree':['עץ','מוסיפים עץ.','עומק וחזית לפריים.'],
+'ov:grid':['⅓ GRID','מדליק ומכבה את קווי הקומפוזיציה.','עזר בלבד, לא מצולם.'],'ov:safe':['אזור בטוח','מסגרות 90% ו־80%.','טקסט ופרטים חשובים נשארים בתוכן.'],'ov:cross':['צלב מרכז','מסמן את מרכז הפריים.','עוזר בסימטריה.'],'ov:data':['נתוני מוניטור','מציג או מסתיר את נתוני הצילום.','FPS, תריס ו־ISO קבועים לתצוגה בלבד.'],
+'preset':['פריסט','טוען סט מוכן.','מחליף את הסצנה הנוכחית.'],'place':['מיקום העיניים','מסובב ומטה את המצלמה כך שהעיניים יגיעו לנקודה.','משנה קומפוזיציה בלי להזיז את המצלמה.'],
+'#plan':['תוכנית רצפה','מבט מלמעלה על הסט.','גוררים כדי לביים.'],'#view':['מוניטור','הפריים של המצלמה. גלגלת: התקרבות. גרירה: פאן וטילט. כפתור ימני: הזזה.','משנה ישירות את המצלמה.'],
+'שכפל':['שכפל','יוצר עותק של הפריט.','מוסיף פריט זהה לידו.'],'מחק':['מחק','מסיר את הפריט.','אפשר להחזיר ב״בטל״.'],'מקורי':['צבע מקורי','מחזיר את הצבע של המודל.','על הדמות הנבחרת.'],
+'button':['כפתור פעולה','מבצע את מה שכתוב עליו.','על הפריט הנבחר. אפשר לבטל ב״בטל״.']};
+let learning=false;
+function explain(key,fallback){const h=HELP[key]||(fallback&&[fallback,'מבצע את מה שכתוב על הכפתור.','על הפריט הנבחר. אפשר לבטל ב״בטל״.'])||HELP.button;$('helpH').textContent=h[0];$('helpWhat').textContent=h[1];$('helpAffects').textContent=h[2];if(!$('helpDlg').open)$('helpDlg').showModal()}
+/* a parameter title with its question mark; inside a label, a click anywhere on the title opens the lesson */
+function helpTitle(label){const s=document.createElement('span');s.className='t';s.textContent=label+' ';const q=document.createElement('button');q.type='button';q.className='q';q.textContent='?';q.dataset.help=label;q.setAttribute('aria-label','הסבר: '+label);s.append(q);return s}
+function helpKey(el){const h=el.closest('[data-help]');if(h&&h.classList.contains('q'))return h.dataset.help;const b=el.closest('button,select,input,textarea,canvas,label');if(!b)return null;
+  if(b.dataset.k)return'k:'+b.dataset.k;if(b.dataset.ov)return'ov:'+b.dataset.ov;if(b.dataset.preset)return'preset';if(b.dataset.place)return'place';if(HELP['#'+b.id])return'#'+b.id;
+  const label=b.closest('label')?.querySelector('[data-help]')||b.closest('.swatches>div')?.querySelector('[data-help]');if(label)return label.dataset.help;
+  if(b.id==='title')return'שם הסצנה';if(b.id==='len')return'אורך (ש׳)';if(b.id==='rig')return'סוג מצלמה';if(b.id==='guide')return'מדריך קומפוזיציה';return b.textContent.trim()||'button'}
+/* learning mode: every control explains itself instead of acting */
+for(const type of['pointerdown','mousedown','click','contextmenu'])document.addEventListener(type,e=>{const el=e.target;if(!(el instanceof Element)||el.closest('#helpDlg,#learn'))return;
+  const q=el.closest('.q');if(!q&&!(learning&&el.closest('button,select,input,textarea,canvas')))return;e.preventDefault();e.stopPropagation();if(type!=='click'&&!(type==='pointerdown'&&el.closest('canvas,select')))return;
+  const key=helpKey(el);explain(key,key&&key.length<40?key:null)},true);
+$('learn').onclick=()=>{learning=!learning;$('learn').classList.toggle('on',learning);$('learn').setAttribute('aria-pressed',learning);document.body.classList.toggle('learning',learning);say(learning?'מצב לימוד: לחצו על כל כלי כדי לקבל הסבר':'מצב לימוד כבוי')};
+for(const el of document.querySelectorAll('[data-head]')){const key=el.dataset.head;const q=helpTitle(key).lastChild;el.append(' ',q)}
 try{const o=JSON.parse(localStorage.getItem(KEY));if(valid(o))S=o}catch(e){}
 if(!S)template('studio');
 setTool.call(null,'select');refresh();fit();

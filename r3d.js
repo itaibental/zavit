@@ -16,9 +16,32 @@ Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14});sun.shado
 const tl=new THREE.TextureLoader();
 const tex=async(u,color)=>{const t=await tl.loadAsync(u);t.flipY=false;if(color)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
 const shadows=o=>o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;m.frustumCulled=false}});
-const loader=new GLTFLoader(),lib={};
+const loader=new GLTFLoader(),lib={},skins={},painted=new Map();
+const image=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=u});
+/* repaint the masked parts of a texture: channels maps a mask channel to a colour; no mask means the whole texture */
+function paint(source,mask,channels,key){let t=painted.get(key);if(t)return t;
+  const im=source.image,c=document.createElement('canvas'),W=c.width=im.width,H=c.height=im.height,g=c.getContext('2d',{willReadFrequently:true});
+  let m=null;if(mask){g.drawImage(mask,0,0,W,H);m=g.getImageData(0,0,W,H).data;g.clearRect(0,0,W,H)}
+  g.drawImage(im,0,0);const img=g.getImageData(0,0,W,H),p=img.data;
+  for(const[ch,hex,soft=.65]of channels){const n=parseInt(hex.slice(1),16),col=[n>>16,n>>8&255,n&255];let sum=0,w=0;
+    for(let i=0;i<p.length;i+=4){const a=m?m[i+ch]/255:p[i+3]/255;if(a){sum+=a*(p[i]+p[i+1]+p[i+2])/3;w+=a}}
+    const base=sum/(w||1)||1;
+    for(let i=0;i<p.length;i+=4){const a=m?m[i+ch]/255:1;if(!a)continue;const k=Math.max(.6,Math.min(1.5,Math.pow((p[i]+p[i+1]+p[i+2])/3/base,soft)));
+      for(let j=0;j<3;j++)p[i+j]=p[i+j]*(1-a)+Math.min(255,col[j]*k)*a}}
+  g.putImageData(img,0,0);t=new THREE.CanvasTexture(c);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;painted.set(key,t);
+  if(painted.size>24){const old=painted.keys().next().value;painted.get(old).dispose();painted.delete(old)}
+  return t}
+function recolor(obj,key,colors){const s=skins[key];if(!s||!colors)return;
+  const pick=list=>list.filter(x=>x[1]);
+  obj.traverse(m=>{if(!m.isMesh)return;const fix=old=>{const n=old.name;let src,mask,ch;
+      if(/opacity/i.test(n)&&s.hair){src=s.hair;ch=pick([[0,colors.hair,.4]])}
+      else if(/head/i.test(n)){src=s.head;mask=s.headMask;ch=pick([[0,colors.hair,.4],[2,colors.skin]]);if(!mask)ch=[]}
+      else{src=s.body;mask=s.bodyMask;ch=pick([[0,colors.top],[1,colors.bottom],[2,colors.skin]]);if(!mask)ch=[]}
+      if(!ch.length)return old;const copy=old.clone();copy.map=paint(src,mask,ch,[key,n,ch.join()].join());return copy};
+    m.material=Array.isArray(m.material)?m.material.map(fix):fix(m.material)})}
 async function person(k){
   const [g,bc,bn,hc,hn,hair]=await Promise.all([loader.loadAsync(`models/${k}.glb`),tex(`models/${k}_body.jpg`,1),tex(`models/${k}_body_n.jpg`),tex(`models/${k}_head.jpg`,1),tex(`models/${k}_head_n.jpg`),k[0]==='c'?null:tex(`models/${k}_hair.png`,1)]);
+  const[bodyMask,headMask]=await Promise.all([image(`models/${k}_body_c.png`),image(`models/${k}_head_c.png`)]);skins[k]={body:bc,head:hc,hair,bodyMask,headMask};
   g.scene.traverse(m=>{if(!m.isMesh)return;const fix=old=>{const n=old.name,o={name:n,roughness:.75,metalness:0,envMapIntensity:.45};
       if(hair&&/opacity/i.test(n))Object.assign(o,{map:hair,alphaTest:.45,side:THREE.DoubleSide});else if(/head/i.test(n))Object.assign(o,{map:hc,normalMap:hn,roughness:.6});else Object.assign(o,{map:bc,normalMap:bn});
       return new THREE.MeshStandardMaterial(o)};
@@ -110,11 +133,24 @@ function makeProp(type,g){const add=(geo,m,x,y,z)=>{const o=mesh(geo,m,x,y,z);g.
   if(type==='ball'){ball(.12,mat(0xd6603a,.4),0,.12,0)}
   return g}
 function build(o){const g=new THREE.Group(),h=o.h;
+  if(o.type==='micdesk'){const s=h/.36,m=new THREE.Group(),steel=mat(0x9aa0a6,.3,{metalness:.85}),dark=mat(0x17181b,.45);g.add(m);m.scale.setScalar(s);
+    m.add(mesh(Cyl(.07,.08,.025),dark,-.02,.012,0),mesh(Cyl(.011,.011,.24),steel,-.02,.14,0));
+    const arm=mesh(Cyl(.009,.009,.14),steel,.02,.29,0);arm.rotation.z=-.9;m.add(arm);
+    const body=mesh(Cyl(.033,.033,.15),dark,.09,.33,0);body.rotation.z=Math.PI/2;const grill=mesh(new THREE.SphereGeometry(.043,20,14),steel,.175,.33,0),ring=mesh(Cyl(.036,.036,.02),steel,.135,.33,0);ring.rotation.z=Math.PI/2;
+    const pop=mesh(new THREE.TorusGeometry(.062,.006,8,32),dark,.245,.33,0);pop.rotation.y=Math.PI/2;const net=new THREE.Mesh(new THREE.CircleGeometry(.06,32),new THREE.MeshStandardMaterial({color:0x222222,transparent:true,opacity:.35,side:THREE.DoubleSide}));net.position.copy(pop.position);net.rotation.y=Math.PI/2;
+    m.add(body,grill,ring,pop,net,mesh(Box(.008,.07,.008),steel,.21,.262,0));return g}
+  if(o.type==='boom'){const reach=o.reach??1.4,black2=mat(0x15161a,.5),fur=mat(0x55595f,1),steel=mat(0x8a9096,.35,{metalness:.8});stand(g,h);
+    g.add(mesh(new THREE.SphereGeometry(.05,16,10),black2,0,h,0));const tip=h-.08,len=Math.hypot(reach+.35,.08),pole=mesh(Cyl(.014,.014,len),steel,(reach-.35)/2,h-.04,0);pole.rotation.z=Math.PI/2-Math.atan2(.08,reach+.35)*1;g.add(pole);
+    g.add(mesh(Box(.16,.12,.12),black2,-.38,h+.01,0),mesh(Cyl(.004,.004,.14),black2,reach,tip-.06,0));
+    const mic=new THREE.Group();mic.position.set(reach,tip-.16,0);mic.rotation.z=-.45;const tube=mesh(new THREE.CapsuleGeometry(.055,.26,6,16),fur);tube.rotation.z=Math.PI/2;const ring=mesh(new THREE.TorusGeometry(.075,.008,8,24),black2);ring.rotation.y=Math.PI/2;mic.add(tube,ring);g.add(mic);return g}
   const T=types[o.type];if(T&&T.g){makeProp(o.type,g);g.scale.y=o.h/T.h;return g}
-  if(o.type==='actor')return makePerson(o.model);
+  if(o.type==='actor'){const p=makePerson(o.model);recolor(p,o.model,o.colors);return p}
   if(o.type==='chair'||o.type==='sofa'){const s=o.type==='chair'?fit(clone(lib.chair),Math.PI/2,h,'y'):fit(clone(lib.sofa),0,2,'x');return s}
   if(o.type==='car'){const src=clone(lib.car),s=new THREE.Box3().setFromObject(src,true).getSize(V());return fit(src,s.z>s.x?Math.PI/2:0,4.3,'x')}
-  if(o.type==='table'){const w=o.w||1.4,d=.8;g.add(mesh(Box(w,.05,d),wood,0,h-.025));for(const x of[-1,1])for(const z of[-1,1])g.add(mesh(Cyl(.028,.02,h-.05),black,x*(w/2-.08),(h-.05)/2,z*(d/2-.08)))}
+  if(o.type==='table'){const w=o.w||1.4,d=o.d||.8;
+    if(o.shape==='round'||o.shape==='oval'){const top=mesh(new THREE.CylinderGeometry(.5,.5,.05,48),wood,0,h-.025);top.scale.set(w,1,d);g.add(top);
+      for(const x of o.shape==='oval'&&w>1.4?[-w*.25,w*.25]:[0]){g.add(mesh(Cyl(.045,.055,h-.06),black,x,(h-.05)/2,0));const foot=mesh(Cyl(.5,.5,.03),black,x,.015,0);foot.scale.set(Math.min(w,d)*.55,1,Math.min(w,d)*.55);g.add(foot)}}
+    else{g.add(mesh(Box(w,.05,d),wood,0,h-.025));for(const x of[-1,1])for(const z of[-1,1])g.add(mesh(Cyl(.028,.02,h-.05),black,x*(w/2-.08),(h-.05)/2,z*(d/2-.08)))}}
   if(o.type==='tree'){const R=(o.w||1.2)/2;g.add(mesh(Cyl(R*.08,R*.14,h*.62),std(0x5a3d28,.95),0,h*.31));
     const n=520,leaves=new THREE.InstancedMesh(new THREE.PlaneGeometry(R*.45,R*.45),leafMat,n),m=new THREE.Object3D();seed=11;
     for(let i=0;i<n;i++){const u=rnd()*2-1,a=rnd()*6.283,r=R*Math.cbrt(rnd()),q=Math.sqrt(1-u*u);m.position.set(r*q*Math.cos(a),h-R*1.1+r*u*1.1,r*q*Math.sin(a));m.rotation.set(rnd()*3,rnd()*6,rnd()*3);m.updateMatrix();leaves.setMatrixAt(i,m.matrix)}
@@ -159,7 +195,7 @@ function sync(S,cam,time,poseAt){
   const seen=new Set();let actors=0,spots=0;
   for(const o of S.items){seen.add(o.id);const i=o.type==='actor'?actors++:0;
     const model=o.type==='actor'?(lib[o.model]?o.model:['f1','m1','f2','m2'][i%4]):'';
-    const sig=[o.type,model,o.h,o.w,o.rig].join();let n=nodes.get(o.id);
+    const sig=[o.type,model,o.h,o.w,o.d,o.rig,o.shape,o.reach,JSON.stringify(o.colors||0)].join();let n=nodes.get(o.id);
     if(!n||n.sig!==sig){if(n)scene.remove(n.obj);n={sig,obj:build({...o,model})};if(o.type==='tv'||o.type==='laptop'){const l=new THREE.PointLight(0x8fb8ff,o.type==='tv'?1.8:.5,4,1.8);l.position.set(.4,o.type==='tv'?.9:.2,0);l.visible=false;n.obj.add(l);n.obj.userData.glow=l}nodes.set(o.id,n);scene.add(n.obj)}
     const p=poseAt(o,time),obj=n.obj;
     if(o.type==='actor'){const q=poseAt(o,time+.1),moving=Math.hypot(q.x-p.x,q.y-p.y)>.02,act=actionAt(o,time);
