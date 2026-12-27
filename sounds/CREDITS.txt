@@ -1,0 +1,12 @@
+Audio used by the mixer simulator. Source: Ubuntu packages of the Asterisk sound sets.
+Changes made: excerpts joined, silence trimmed, loudness normalised, converted to MP3.
+
+voice1.mp3 (English), voice5.mp3, voice6.mp3 (Spanish): Allison Smith, CC BY-SA 3.0
+voice2.mp3 (Italian): asterisk-prompt-it-menardi, (C) 2006-2011 Marco Menardi and Paola Dal Zot / Carlo Flora, CC BY-SA 3.0 IT
+voice3.mp3 (French): June Wallack, CC BY-SA 3.0
+voice4.mp3 (Russian): Maxim Topal, CC BY 3.0
+computer.mp3: "Morning Coffee", Manolo Camp, CC BY-SA 3.0 (opsound.org)
+phone.mp3: "The Simplicity", Macroform (Paul Shuler), CC BY-SA 3.0 (opsound.org)
+
+https://creativecommons.org/licenses/by-sa/3.0/
+https://creativecommons.org/licenses/by/3.0/
