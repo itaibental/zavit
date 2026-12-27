@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>זווית · תכנון שוטים</title>
+<title>זווית · תכנון שוטים ופלורפלן</title>
 <style>
 :root{--bg:#e9ece8;--panel:#fbfcfa;--ink:#17201d;--mute:#5d6a65;--line:#cdd4cf;--tape:#f2b705;--teal:#0f6e64;--bad:#b3392b;--plan:#f4f6f2;--grid:#d8ded9}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101614;--panel:#18211e;--ink:#e6ece9;--mute:#93a29c;--line:#2d3a35;--teal:#4cc2b2;--bad:#f08072;--plan:#131b19;--grid:#222e2a;color-scheme:dark}}
@@ -17,7 +17,7 @@ button.on{background:var(--tape);color:#17201d;border-color:var(--tape);font-wei
 h1{margin:0;font:800 24px "Secular One",Assistant,sans-serif}h1 span{background:var(--tape);color:#17201d;padding:0 8px}
 h2{margin:0 0 8px;font-size:15px}
 header,.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-header{padding:10px 16px}header .sp{flex:1}
+header{padding:10px 16px}.credit{color:var(--mute);font-size:13px;font-weight:600;margin-top:2px}header .sp{flex:1}
 main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;padding:0 16px 16px}
 section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
 canvas{display:block;width:100%;border-radius:4px}
@@ -63,7 +63,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 </head>
 <body>
 <header>
-  <h1><span>זווית</span> תכנון שוטים</h1>
+  <div><h1><span>זווית</span> תכנון שוטים ופלורפלן</h1><div class="credit">פותח על ידי איתי בן טל</div></div>
   <div class="sp"></div>
   <button data-preset="studio">ראיון אולפן</button><button data-preset="filmset">סט קולנועי</button>
   <select id="tpl" aria-label="תבניות"><option value="">תבנית…</option><option value="studio">ראיון אולפן</option><option value="filmset">סט קולנועי</option><option value="dialog">דיאלוג בחדר</option><option value="street">רחוב</option><option value="empty">דף ריק</option></select>
@@ -148,7 +148,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 <script>
 const $=id=>document.getElementById(id), TAU=Math.PI*2, KEY='zavit-scene-v1';
 const TYPES={actor:{n:'שחקן',c:'#d5533f',w:.5,d:.35,h:1.75},camera:{n:'מצלמה',c:'#0f6e64',w:.5,d:.35,h:1.5},light:{n:'תאורה',c:'#f2b705',w:.45,d:.45,h:2.2},
-table:{n:'שולחן',c:'#9a7248',w:1.4,d:.8,h:.75},chair:{n:'כיסא',c:'#7b6a55',w:.5,d:.5,h:.9},sofa:{n:'ספה',c:'#56708c',w:2,d:.85,h:.8},car:{n:'רכב',c:'#8c3f5d',w:4.3,d:1.8,h:1.45},tree:{n:'עץ',c:'#4d7a45',w:1.2,d:1.2,h:3.5},
+table:{n:'שולחן',c:'#9a7248',w:1.4,d:.8,h:.75},chair:{n:'כיסא',c:'#7b6a55',w:.5,d:.5,h:.9},sofa:{n:'ספה',c:'#56708c',w:2,d:.85,h:.8},car:{n:'רכב',c:'#8c3f5d',w:4.3,d:1.8,h:1.45},tree:{n:'עץ',c:'#4d7a45',w:1.2,d:1.2,h:3.5},greenscreen:{n:'מסך ירוק',c:'#12a83f',w:.3,d:2,h:2,label:1},
 bed:{n:'מיטה',c:'#a7b4c9',w:2.1,d:1.6,h:1,g:'ריהוט',label:1},fridge:{n:'מקרר',c:'#aab4ba',w:.7,d:.72,h:1.8,g:'ריהוט',label:1},desk:{n:'שולחן כתיבה',c:'#8a6a48',w:.7,d:1.4,h:.75,g:'ריהוט'},shelf:{n:'כוננית',c:'#6f5137',w:.35,d:1,h:1.85,g:'ריהוט'},rug:{n:'שטיח',c:'#a9574a',w:2.4,d:1.7,h:.015,g:'ריהוט'},
 tv:{n:'טלוויזיה',c:'#30343c',w:.35,d:1.25,h:1.2,g:'אלקטרוניקה',label:1},radio:{n:'רדיו',c:'#b0793f',w:.14,d:.38,h:.34,g:'אלקטרוניקה',small:1,label:1},laptop:{n:'מחשב נייד',c:'#77808a',w:.26,d:.36,h:.24,g:'אלקטרוניקה',small:1},phone:{n:'טלפון',c:'#222831',w:.16,d:.08,h:.02,g:'אלקטרוניקה',small:1},
 lamp:{n:'מנורה',c:'#e8c46a',w:.45,d:.45,h:1.6,g:'פרופס',small:1},cup:{n:'כוס',c:'#d9dee2',w:.09,d:.09,h:.11,g:'פרופס',small:1},bottle:{n:'בקבוק',c:'#3f7f5a',w:.08,d:.08,h:.3,g:'פרופס',small:1},books:{n:'ערמת ספרים',c:'#7a3e48',w:.22,d:.3,h:.18,g:'פרופס',small:1},micdesk:{n:'מיקרופון פודקאסט',c:'#4b4f57',w:.3,d:.16,h:.36,g:'סאונד',small:1},boom:{n:'מיקרופון בום',c:'#4b4f57',w:.5,d:.5,h:2.3,g:'סאונד',label:1},
@@ -159,6 +159,7 @@ const uid=()=>Math.random().toString(36).slice(2,8);
 function item(type,x,y,r=0,extra={}){const n=S.items.filter(i=>i.type===type).length+1;
   const o={id:uid(),type,x,y,r,kf:[],name:TYPES[type].n+' '+n,h:TYPES[type].h,...extra};
   if(type==='actor')Object.assign(o,{act:{posture:'stand',gesture:'none',look:''},acts:[],...extra});
+  if(type==='greenscreen'){const c=S.items.find(i=>i.type==='camera');o.r=c?Math.atan2(c.y-y,c.x-x):Math.PI/2}
   if(type==='camera')Object.assign(o,{focal:35,tilt:0,ap:2.8,name:'מצלמה '+'ABCDEFGH'[(n-1)%8],...extra});
   S.items.push(o);return o}
 function template(k){
@@ -462,6 +463,12 @@ function colorFields(o){const box=document.createElement('div');box.className='f
     for(const col of PALETTE[key]){const b=document.createElement('button');b.type='button';b.className='sw'+(cur===col?' on':'');b.style.background=col;b.setAttribute('aria-label',label+' '+col);b.onclick=()=>set(col);row.append(b)}
     const free=document.createElement('input');free.type='color';free.value=cur||PALETTE[key][0];free.setAttribute('aria-label',label+' חופשי');free.onchange=()=>set(free.value);row.append(free);box.append(row)}
   $('props').append(box)}
+/* stand the screen behind the cast, seen from the active camera, and in front of any wall */
+function behindActors(o){const ac=S.items.filter(i=>i.type==='actor'),cam=activeCam();if(!ac.length||!cam){say('צריך לפחות שחקן ומצלמה');return}
+  const c=pose(cam,t),ps=ac.map(a=>pose(a,t)),mx=ps.reduce((s,p)=>s+p.x,0)/ps.length,my=ps.reduce((s,p)=>s+p.y,0)/ps.length,L=Math.hypot(mx-c.x,my-c.y)||1,ux=(mx-c.x)/L,uy=(my-c.y)/L;
+  let back=Math.max(...ps.map(p=>(p.x-mx)*ux+(p.y-my)*uy))+.8;
+  for(const w of S.walls){const ex=w.x2-w.x1,ey=w.y2-w.y1,den=ux*ey-uy*ex;if(!den)continue;const k=((w.x1-mx)*ey-(w.y1-my)*ex)/den,u=((w.x1-mx)*uy-(w.y1-my)*ux)/den;if(k>0&&u>=0&&u<=1)back=Math.min(back,Math.max(.1,k-.2))}
+  change(()=>setPose(o,{x:+(mx+ux*back).toFixed(2),y:+(my+uy*back).toFixed(2),r:Math.atan2(-uy,-ux)}))}
 function shotFields(o){const f=framing(o,t),ac=S.items.filter(i=>i.type==='actor');
   if(ac.length>1)choice('מצלמים את',o.subject&&ac.some(a=>a.id===o.subject)?o.subject:'',[['','אוטומטי (במרכז הפריים)'],...ac.map(a=>[a.id,a.name])],v=>o.subject=v);
   choice('סוג שוט',f.type||'',[...(f.type?[]:[['',f.a?'הדמות מחוץ לפריים':'אין דמות בסצנה']]),...SHOTS.map(k=>[k[0],k[1]])],v=>{if(v&&f.a)compose(o,{type:v});else if(v)say('הוסיפו קודם שחקן')});
@@ -552,6 +559,7 @@ function refresh(){
       if(o.rig==='dolly')dollyField(o);field('עדשה (מ״מ)',o.focal,{type:'number',min:12,max:200},v=>{o.focal=v;delete o.ownLens});field('טילט (°)',o.tilt,{type:'number',min:-89,max:89},v=>o.tilt=v);field('הטיה הצידה (°)',o.roll||0,{type:'number',step:5,min:-45,max:45},v=>o.roll=v);field('צמצם (T)',o.ap,{type:'number',step:.1,min:1,max:22},v=>o.ap=v)}
     if(!['actor','camera','light'].includes(o.type))field('מעל הרצפה (מ׳)',o.elev||0,{type:'number',step:.05,min:0,max:5},v=>o.elev=v);
     if(o.type==='light'||o.type==='lamp')lightFields(o);
+    if(o.type==='greenscreen'){field('רוחב המסך (מ׳)',o.d||2,{type:'number',step:.1,min:.8,max:6},v=>o.d=v);const b=document.createElement('button');b.className='full';b.textContent='מקם מאחורי הדמויות';b.onclick=()=>behindActors(o);$('props').append(b)}
     if(o.type==='table')tableFields(o);if(o.type==='boom')field('אורך זרוע הבום (מ׳)',o.reach??1.4,{type:'number',step:.1,min:.4,max:3},v=>o.reach=v);
     if(o.type==='actor'){const i=S.items.filter(x=>x.type==='actor').indexOf(o);
       choice('דמות',o.model||['f1','m1','f2','m2'][i%4],[['f1','אישה 1'],['f2','אישה 2'],['m1','גבר 1'],['m2','גבר 2'],['c1','ילדה 1'],['c2','ילדה 2'],['c3','ילד 1'],['c4','ילד 2']],v=>{const kid=/^c/.test(v),was=/^c/.test(o.model||'');o.model=v;if(kid!==was)o.h=kid?1.25:1.75});
@@ -751,6 +759,9 @@ const HELP={
 '#propTool':['הוספת אביזר','מיקרופונים, ריהוט, אלקטרוניקה ופרופס.','בוחרים ואז לוחצים בתוכנית.'],
 'k:select':['בחירה','בוחרים וגוררים פריטים וקירות.','משנה מיקום.'],'k:wall':['קיר','גוררים, או לוחצים נקודה אחר נקודה.','בונה את צורת החדר.'],'k:door':['דלת','לוחצים על קיר.','פותח מעבר ועומק.'],'k:art':['תלייה על קיר','לוחצים על קיר ובוחרים מה לתלות.','מעצב את הרקע.'],'k:measure':['מדידה','גוררים בין שתי נקודות.','בודקים מרחקי מצלמה ומיקוד.'],
 'k:actor':['שחקן','מוסיפים דמות בוגרת.','הדמות היא נושא השוט.'],'k:child':['ילד/ה','מוסיפים דמות ילד.','גובה עיניים נמוך יותר, לכן כדאי להנמיך את המצלמה.'],'k:camera':['מצלמה','מוסיפים מצלמה.','נותנת עוד זווית. שמרו על קו 180 המעלות.'],'k:light':['תאורה','מוסיפים פנס צילום.','מאיר ויוצר צללים.'],
+'k:greenscreen':['מסך ירוק','רולאפ 2×2 מ׳. מציבים מאחורי הדמויות.','משמש להחלפת הרקע בעריכה (כרומה). הדמות צריכה להיות מוארת בנפרד ורחוקה מהמסך.'],
+'רוחב המסך (מ׳)':['רוחב המסך','מרחיבים או מצרים את המסך.','המסך צריך לכסות את כל הרקע שנראה בפריים.'],
+'מקם מאחורי הדמויות':['מיקום אוטומטי','מציב את המסך מאחורי הדמויות, מול המצלמה הפעילה.','בדקו בכוונת שאין רקע אחר בשולי הפריים.'],
 'k:table':['שולחן','מוסיפים שולחן ובוחרים את סוגו בפרטים.','בסיס לאביזרים ולמיקרופונים.'],'k:chair':['כיסא','מוסיפים כיסא.','מקום ישיבה לדמות.'],'k:sofa':['ספה','מוסיפים ספה.','אזור ישיבה.'],'k:car':['רכב','מוסיפים רכב.','אלמנט גדול לסצנות חוץ.'],'k:tree':['עץ','מוסיפים עץ.','עומק וחזית לפריים.'],
 'ov:grid':['⅓ GRID','מדליק ומכבה את קווי הקומפוזיציה.','עזר בלבד, לא מצולם.'],'ov:safe':['אזור בטוח','מסגרות 90% ו־80%.','טקסט ופרטים חשובים נשארים בתוכן.'],'ov:cross':['צלב מרכז','מסמן את מרכז הפריים.','עוזר בסימטריה.'],'ov:data':['נתוני מוניטור','מציג או מסתיר את נתוני הצילום.','FPS, תריס ו־ISO קבועים לתצוגה בלבד.'],
 'preset':['פריסט','טוען סט מוכן.','מחליף את הסצנה הנוכחית.'],'place':['מיקום העיניים','מסובב ומטה את המצלמה כך שהעיניים יגיעו לנקודה.','משנה קומפוזיציה בלי להזיז את המצלמה.'],

@@ -143,6 +143,9 @@ function build(o){const g=new THREE.Group(),h=o.h;
     g.add(mesh(new THREE.SphereGeometry(.05,16,10),black2,0,h,0));const tip=h-.08,len=Math.hypot(reach+.35,.08),pole=mesh(Cyl(.014,.014,len),steel,(reach-.35)/2,h-.04,0);pole.rotation.z=Math.PI/2-Math.atan2(.08,reach+.35)*1;g.add(pole);
     g.add(mesh(Box(.16,.12,.12),black2,-.38,h+.01,0),mesh(Cyl(.004,.004,.14),black2,reach,tip-.06,0));
     const mic=new THREE.Group();mic.position.set(reach,tip-.16,0);mic.rotation.z=-.45;const tube=mesh(new THREE.CapsuleGeometry(.055,.26,6,16),fur);tube.rotation.z=Math.PI/2;const ring=mesh(new THREE.TorusGeometry(.075,.008,8,24),black2);ring.rotation.y=Math.PI/2;mic.add(tube,ring);g.add(mic);return g}
+  if(o.type==='greenscreen'){const w=o.d||2,cloth=std(0x00b140,.95),metal=mat(0xaeb4b9,.35,{metalness:.8}),base=.09;
+    g.add(mesh(Box(.015,h-base,w),cloth,0,base+(h-base)/2,0),mesh(Box(.13,.09,w+.12),metal,0,.045,0),mesh(Box(.035,.035,w+.04),metal,0,h,0),mesh(Cyl(.012,.012,h-.05),metal,-.07,h/2,0));
+    for(const z of[-w*.35,w*.35])g.add(mesh(Box(.42,.025,.06),metal,0,.012,z));return g}
   const T=types[o.type];if(T&&T.g){makeProp(o.type,g);g.scale.y=o.h/T.h;return g}
   if(o.type==='actor'){const p=makePerson(o.model);recolor(p,o.model,o.colors);return p}
   if(o.type==='chair'||o.type==='sofa'){const s=o.type==='chair'?fit(clone(lib.chair),Math.PI/2,h,'y'):fit(clone(lib.sofa),0,2,'x');return s}
