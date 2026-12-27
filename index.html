@@ -34,7 +34,10 @@ canvas{display:block;width:100%;border-radius:4px}
 .swatches{display:flex;flex-direction:column;gap:6px}.swatches>div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .sw-title{font-size:12px;color:var(--mute);min-width:88px}.swatches .sw{width:22px;height:22px;padding:0;border-radius:50%}.swatches .sw.on{outline:3px solid var(--teal);outline-offset:1px}
 .swatches .orig{font-size:12px;padding:1px 8px}.swatches input[type=color]{width:34px;height:24px;padding:1px}
-.comp{margin-top:8px}#verdict{margin:6px 0 0;padding:0 18px 0 0}#lesson .bar{margin-top:8px}
+.comp{margin-top:8px}#panel180 p{margin:8px 0}#st180{font-weight:700;padding:8px 10px;border-radius:6px;background:#c4a7f540}#st180.good{background:#2fae5a2e}#st180.bad{background:#d5453f33}#dlg180{width:min(880px,calc(100vw - 24px));max-height:92vh}.grid180{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#map180{touch-action:none;cursor:grab;border:6px solid #0f1d45;border-radius:8px}#dlg180 canvas{background:#111}#map180{background:#f4f6f2}
+#out180{font-weight:700;padding:8px 10px;border-radius:6px}#out180.good{background:#2fae5a2e}#out180.bad{background:#d5453f33}#out180.mid{background:#c4a7f540}
+@media(max-width:640px){.grid180{grid-template-columns:1fr}}#verdict{margin:6px 0 0;padding:0 18px 0 0}#lesson .bar{margin-top:8px}
 .bat{width:24px;height:11px;border:1px solid #cfd3d6;border-radius:2px;padding:1px}.bat u{display:block;width:70%;height:100%;background:#6fdc7a}
 .mon-keys{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding-top:9px}
 .mon-keys button{font:700 10px ui-monospace,Consolas,monospace;letter-spacing:.1em;background:#26292c;color:#cfd3d6;border:1px solid #54595e;padding:3px 9px}
@@ -97,8 +100,12 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
         <div class="mon-keys"><button data-ov="grid" class="on">⅓ GRID</button><button data-ov="safe">SAFE</button><button data-ov="cross">CENTER</button><button data-ov="data" class="on">DATA</button><i></i><i></i></div>
       </div>
       <div class="bar comp"><b data-head="מדריך קומפוזיציה">קומפוזיציה</b>
-        <select id="guide"><option value="none">ללא מדריך</option><option value="thirds" selected>כלל השלישים</option><option value="golden">יחס הזהב</option><option value="diagonal">אלכסונים</option><option value="symmetry">סימטריה ומרכז</option></select>
+        <select id="guide"><option value="none">ללא מדריך</option><option value="thirds" selected>כלל השלישים</option><option value="golden">יחס הזהב</option><option value="diagonal">אלכסונים</option><option value="symmetry">סימטריה ומרכז</option><option value="line180">📐 חוק 180 המעלות</option></select>
         <button id="demo" aria-pressed="false">הדגמה לתלמיד</button></div>
+      <div id="panel180" hidden>
+        <p>שומרים את כל המצלמות בצד אחד של <b>קו הפעולה</b> שבין שתי הדמויות. הקו מסומן בתוכנית: ירוק מותר, אדום אסור. המצלמה הראשונה ברשימה קובעת את הצד.</p>
+        <p id="st180" role="status"></p>
+        <div class="bar"><button type="button" id="open180" class="on">הסבר וסימולציה</button></div></div>
       <div id="lesson" hidden>
         <div class="bar"><span>מקם את העיניים:</span><button data-place="third-l">שליש שמאלי</button><button data-place="center">מרכז</button><button data-place="third-r">שליש ימני</button><button data-place="bad">דוגמה לא מאוזנת</button></div>
         <ul id="verdict" role="status"></ul></div>
@@ -138,6 +145,28 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
   <p><b>מה עושים עם זה</b><br><span id="helpWhat"></span></p>
   <p><b>על מה זה משפיע</b><br><span id="helpAffects"></span></p>
   <div class="bar"><button class="on" autofocus>הבנתי</button></div>
+</form></dialog>
+<dialog id="dlg180" aria-labelledby="h180"><form method="dialog">
+  <div class="bar"><h2 id="h180" style="margin:0;font-size:20px">חוק 180 המעלות</h2><span style="flex:1"></span><button value="x">סגור</button></div>
+  <p>בין שתי דמויות עובר קו דמיוני: <b>קו הפעולה</b>. בוחרים צד אחד שלו, ומציבים בו את כל המצלמות. כך מי שנמצא בשמאל הפריים נשאר בשמאל בכל חיתוך, והמבטים נפגשים.</p>
+  <div class="grid180">
+    <div><canvas id="map180" width="480" height="480" aria-label="מבט על: גררו את מצלמה 2"></canvas><p class="hint">גררו את מצלמה 2 סביב הדמויות.</p></div>
+    <div>
+      <b>מצלמה 1 (שוט ייחוס)</b><canvas id="v180a" width="480" height="270"></canvas><p class="hint">דנה משמאל · יואב מימין</p>
+      <b>מצלמה 2 (השוט הבא בעריכה)</b><canvas id="v180b" width="480" height="270"></canvas><p class="hint" id="tag180"></p>
+    </div>
+  </div>
+  <label>זווית מצלמה 2 <input type="range" id="a180" min="-180" max="180" step="1" dir="ltr" style="width:100%"></label>
+  <p id="out180" role="status"></p>
+  <div class="bar"><button type="button" data-a180="55">שוט נגדי תקין</button><button type="button" data-a180="-55">חציית הקו</button><button type="button" data-a180="0">על הקו</button><button type="button" id="move180">▶ חצייה בתנועה</button><button type="button" id="load180" class="on">פתח כתרגיל במתכנן</button></div>
+  <h3>מתי מותר לחצות את הקו</h3>
+  <ul>
+    <li><b>תנועת מצלמה רציפה</b> (דולי או סטדיקאם): הצופה רואה את המעבר.</li>
+    <li><b>שוט ניטרלי על הקו</b>, ואחריו ממשיכים מהצד החדש.</li>
+    <li><b>דמות שזזה</b> באמצע השוט ויוצרת קו חדש.</li>
+    <li><b>שוט מעבר</b> (cutaway) לפרט או לתגובה, שמאפס את ההתמצאות.</li>
+    <li><b>בכוונה</b>, כדי להעביר בלבול, מתח או היפוך כוחות.</li>
+  </ul>
 </form></dialog>
 <dialog id="resetDlg" aria-labelledby="resetH"><form method="dialog">
   <h2 id="resetH">לאפס את המתכנן?</h2>
@@ -223,6 +252,7 @@ function drawPlan(){const d=size(pc),w=pc.clientWidth,h=pc.clientHeight,ink=css(
   drawWalls(ink);
   const ac=S.items.filter(i=>i.type==='actor');
   if(ac.length>1){const a=pose(ac[0]),b=pose(ac[1]),dx=b.x-a.x,dy=b.y-a.y;line(px,toS(a.x-dx*3,a.y-dy*3),toS(b.x+dx*3,b.y+dy*3),'#c98a00',1.5,[8,6])}
+  drawLine180();
   for(const o of S.items.filter(i=>i.type==='light')){const p=pose(o);px.save();px.translate(...toS(p.x,p.y));px.rotate(p.r);
     if(o.type==='light'&&o.on!==false){const a=Math.min(1.45,(o.beam??86)*Math.PI/360),R=(S.tod==='night'?3.4:2.5)*V.s,gr=px.createRadialGradient(0,0,0,0,0,R),col=o.color||'#ffd27a';
       gr.addColorStop(0,col+(S.tod==='night'?'cc':'66'));gr.addColorStop(1,col+'00');px.beginPath();px.moveTo(0,0);px.arc(0,0,R,-a,a);px.closePath();px.fillStyle=gr;px.fill()}
@@ -475,7 +505,7 @@ function shotFields(o){const f=framing(o,t),ac=S.items.filter(i=>i.type==='actor
   choice('זווית צילום',f.angle,ANGLES,v=>compose(o,{angle:v}));
   if(f.a)choice('צד הדמות',f.side,SIDES.map(k=>[k[0],k[1]]),v=>compose(o,{side:v}))}
 const OV={grid:true,safe:false,cross:false,data:true};let lesson=false;
-function drawGuide(g,w,h,d){const kind=$('guide').value;if(!OV.grid||kind==='none')return;const col=lesson?'#ffd23f':'#ffffff66',wd=d*(lesson?1.8:1);
+function drawGuide(g,w,h,d){const kind=$('guide').value;if(kind==='line180'){badge180(g,w,d);return}if(!OV.grid||kind==='none')return;const col=lesson?'#ffd23f':'#ffffff66',wd=d*(lesson?1.8:1);
   const grid=a=>{for(const k of[a,1-a]){line(g,[w*k,0],[w*k,h],col,wd);line(g,[0,h*k],[w,h*k],col,wd)}if(lesson)for(const x of[a,1-a])for(const y of[a,1-a]){g.beginPath();g.arc(w*x,h*y,7*d,0,TAU);g.fillStyle='#ffd23f';g.fill()}};
   if(kind==='thirds')grid(1/3);else if(kind==='golden')grid(.382);
   else if(kind==='diagonal'){line(g,[0,0],[w,h],col,wd);line(g,[w,0],[0,h],col,wd);const k=Math.min(w,h);line(g,[0,h],[k,0],col,d);line(g,[w,h],[w-k,0],col,d)}
@@ -502,7 +532,17 @@ function verdict(cam,time){const e=cam&&eyes(cam,time);if(!e)return['אין דמ
 function teach(g,cam,w,h,d){const e=eyes(cam,t);if(!e)return;const x=e.at.x*w,y=e.at.y*h;g.beginPath();g.arc(x,y,13*d,0,TAU);g.strokeStyle='#4de1ff';g.lineWidth=2.5*d;g.stroke();text(g,'עיניים',x,y-18*d,'#4de1ff',`700 ${12*d}px Assistant,Arial`)}
 let lastVerdict='';
 function showVerdict(cam){$('lesson').hidden=!lesson;if(!lesson)return;const lines=verdict(cam,t),key=lines.join('|');if(key===lastVerdict)return;lastVerdict=key;$('verdict').replaceChildren(...lines.map(v=>{const li=document.createElement('li');li.textContent=v;return li}))}
-$('guide').onchange=()=>{OV.grid=$('guide').value!=='none';document.querySelector('[data-ov=grid]').classList.toggle('on',OV.grid);draw()};
+function setGuide(){const v=$('guide').value,l=v==='line180';OV.grid=v!=='none'&&!l;document.querySelector('[data-ov=grid]').classList.toggle('on',OV.grid);
+  if(l){lesson=false;$('demo').classList.remove('on');$('demo').setAttribute('aria-pressed','false')}$('demo').hidden=l;$('panel180').hidden=!l;draw()}
+$('guide').onchange=()=>{setGuide();if($('guide').value==='line180'&&S.items.filter(i=>i.type==='actor').length<2)say('הקו עובר בין שתי דמויות. הוסיפו שני שחקנים')};
+/* is this camera on the same side of the action line as the first camera */
+function check180(cam){const ac=S.items.filter(i=>i.type==='actor'),ref=cams()[0];if(ac.length<2)return{s:0,msg:'הוסיפו שתי דמויות כדי ליצור קו פעולה.'};if(!cam||!ref)return{s:0,msg:'הוסיפו מצלמה.'};
+  const a=pose(ac[0]),b=pose(ac[1]),side=c=>{const p=pose(c),len=Math.hypot(b.x-a.x,b.y-a.y)||1,d=((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x))/len;return Math.abs(d)<.25?0:Math.sign(d)},me=side(cam),base=side(ref);
+  if(!me)return{s:0,msg:`• ${cam.name} על הקו: שוט ניטרלי.`};if(cam===ref)return{s:1,msg:`✓ ${cam.name} היא מצלמת הייחוס: היא קובעת את הצד המותר.`};if(!base)return{s:0,msg:`• ${ref.name} נמצאת על הקו, ולכן עוד אין צד מותר.`};
+  return me===base?{s:1,msg:`✓ ${cam.name} באותו צד של הקו כמו ${ref.name}.`}:{s:-1,msg:`✗ ${cam.name} חצתה את הקו: בחיתוך אליה מ${ref.name} הדמויות יתחלפו בצדדים.`}}
+function badge180(g,w,d){const{s}=check180(activeCam()),label=s>0?'✓ 180°':s<0?'✗ חציית קו 180°':'180°';g.save();g.font=`800 ${14*d}px Assistant,Arial`;const bw=g.measureText(label).width+18*d;
+  g.fillStyle=s>0?'#146c36d9':s<0?'#a02a24e6':'#000000a6';g.fillRect((w-bw)/2,8*d,bw,24*d);g.restore();text(g,label,w/2,25*d,'#fff',`800 ${14*d}px Assistant,Arial`)}
+function show180panel(cam){if($('panel180').hidden)return;const r=check180(cam),v=$('st180');if(v.textContent!==r.msg){v.textContent=r.msg;v.className=r.s>0?'good':r.s<0?'bad':''}}
 $('demo').onclick=()=>{lesson=!lesson;$('demo').classList.toggle('on',lesson);$('demo').setAttribute('aria-pressed',lesson);if(lesson&&$('guide').value==='none'){$('guide').value='thirds';OV.grid=true}draw()};
 document.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{const c=activeCam();if(!c){say('הוסיפו קודם מצלמה');return}const k=$('guide').value==='golden'?.382:1/3,[nx,ny]={'third-l':[k,k],center:[.5,k],'third-r':[1-k,k],bad:[.86,.66]}[b.dataset.place];change(()=>placeEyes(c,nx,ny))});
 function overlays(g,w,h,d){
@@ -514,12 +554,12 @@ function monitorData(cam){const two=n=>String(n).padStart(2,'0'),f=Math.floor(t*
   mon.classList.toggle('live',playing||recording);$('oRec').textContent=playing||recording?'● REC':'STBY';
   $('oTc').textContent=`00:${two(Math.floor(f/1440))}:${two(Math.floor(f/24)%60)}:${two(f%24)}`;
   const u=cam?shotSize(cam,t).dist:0;
-  $('oCam').textContent=cam?'CAM '+cam.name.slice(-1):'NO CAM';$('oFmt').textContent=$('aspect').selectedOptions[0].text;
+  $('oCam').textContent=cam?'CAM '+(cam.name.match(/\b[A-Z]\b/)||[cam.name.slice(-1)])[0]:'NO CAM';$('oFmt').textContent=$('aspect').selectedOptions[0].text;
   $('oLens').textContent=cam?Math.round(focalAt(cam,t))+'mm':'--mm';$('oStop').textContent=cam?'T'+cam.ap:'T--';
   $('oWb').textContent={day:'5600K',gold:'4300K',night:'3200K'}[S.tod]||'5600K';$('oDist').textContent=u?u.toFixed(1)+'m':''}
 document.querySelectorAll('[data-ov]').forEach(b=>b.onclick=()=>{const k=b.dataset.ov;OV[k]=!OV[k];b.classList.toggle('on',OV[k]);document.querySelector('.monitor').classList.toggle('nodata',!OV.data);draw()});
 function drawView(){const a=Number($('aspect').value);vc.style.aspectRatio=a;vc.style.width=a<1?'50%':'100%';const d=size(vc),cam=activeCam();render(vc,vc.width,vc.height,cam,t);
-  monitorData(cam);showVerdict(cam);
+  monitorData(cam);showVerdict(cam);show180panel(cam);
   if(!cam){$('info').textContent='';return}
   const g=vc.getContext('2d');if(!recording){overlays(g,vc.width,vc.height,d);if(lesson)teach(g,cam,vc.width,vc.height,d)}
   const s=shotSize(cam,t),f=focalAt(cam,t)/1000,H=f*f/(cam.ap*.000019)+f,u=s.dist;let dof='';
@@ -693,8 +733,50 @@ $('video').onclick=()=>{const c=activeCam();if(!c){say('הוסיפו קודם מ
   rec.onstop=()=>{recording=false;give(safe()+(type.includes('mp4')?'.mp4':'.webm'),new Blob(parts,{type}))};
   say('מקליט… '+S.len+' שניות');rec.start();play(true);const w=setInterval(()=>{if(t>=S.len||!playing){clearInterval(w);rec.stop();play(false)}},100)};
 function fit(quiet){const pts=[...(S.size?[[-S.size.w/2,-S.size.h/2],[S.size.w/2,S.size.h/2]]:[]),...S.items.map(i=>[i.x,i.y]),...S.walls.flatMap(w=>[[w.x1,w.y1],[w.x2,w.y2]])];if(!pts.length){V={s:55,x:0,y:0}}else{const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);V={x:(a+b)/2,y:(c+d)/2,s:Math.max(8,Math.min(90,pc.clientWidth/(b-a+2.5),pc.clientHeight/(d-c+2.5)))}}if(quiet!==true)draw()}
+/* ---- the 180 degree rule: a lesson with a live simulation ---- */
+const L180={ref:125,a:55,raf:0};
+const actor180=(id,x,r,model,top,name)=>({id,type:'actor',x,y:0,r,kf:[],h:1.72,model,name,colors:{top},act:{posture:'stand',gesture:'talk',look:''},acts:[]});
+const SCENE180={tod:'day',walls:[],shots:[],items:[actor180('l180a',-.6,0,'f1','#c0392b','דנה'),actor180('l180b',.6,Math.PI,'m1','#2e6fdb','יואב'),{id:'l180t',type:'tree',x:-2.6,y:-3.2,r:0,kf:[],h:3.2}]};
+const cam180=deg=>{const q=deg*Math.PI/180,R=2.7;return{id:'l180c',type:'camera',x:Math.cos(q)*R,y:Math.sin(q)*R,r:q+Math.PI,kf:[],h:1.55,focal:35,tilt:-3,ap:2.8,rig:'tripod'}};
+const side180=deg=>{const s=Math.sin(deg*Math.PI/180);return Math.abs(s)<.2?0:s>0?1:-1};
+function frame180(canvas,deg){if(!window.R3D){const g=canvas.getContext('2d');g.fillStyle='#111';g.fillRect(0,0,canvas.width,canvas.height);text(g,'טוען מודלים…',canvas.width/2,canvas.height/2,'#ccc','600 20px Assistant,Arial');return}
+  const c=cam180(deg);R3D.render(canvas,canvas.width,canvas.height,SCENE180,c,0,16/9,pose,actionAt,TYPES,c.focal,sensorW(c))}
+function diagram180(){const c=$('map180'),g=c.getContext('2d'),W=c.width,H=c.height,s=W/7.4,to=(x,y)=>[W/2+x*s,H/2+y*s],dot=(p,r,col)=>{g.beginPath();g.arc(...p,r,0,TAU);g.fillStyle=col;g.fill()};
+  g.fillStyle='#f4f6f2';g.fillRect(0,0,W,H);g.fillStyle='#2fae5a2b';g.fillRect(0,H/2,W,H/2);g.fillStyle='#d5453f26';g.fillRect(0,0,W,H/2);
+  g.setLineDash([10,7]);line(g,[0,H/2],[W,H/2],'#17201d',2.5);g.setLineDash([]);
+  g.beginPath();g.arc(W/2,H/2,2.7*s,0,TAU);g.strokeStyle='#17201d33';g.lineWidth=1;g.stroke();
+  text(g,'הצד המותר',W/2,H-10,'#146c36','700 15px Assistant,Arial');text(g,'הצד האסור',W/2,20,'#a02a24','700 15px Assistant,Arial');text(g,'קו הפעולה',52,H/2-8,'#17201d','700 13px Assistant,Arial');
+  for(const[x,col,name]of[[-.6,'#c0392b','דנה'],[.6,'#2e6fdb','יואב']]){dot(to(x,0),13,col);text(g,name,to(x,0)[0],H/2+30,'#17201d','700 14px Assistant,Arial')}
+  for(const[deg,label,col]of[[L180.ref,'1','#5d6a65'],[L180.a,'2',side180(L180.a)<0?'#b3392b':'#0f6e64']]){const k=cam180(deg),p=to(k.x,k.y),a=hfov(35,24.9)/2;
+    g.beginPath();g.moveTo(...p);g.arc(...p,2.9*s,k.r-a,k.r+a);g.closePath();g.fillStyle=col+'26';g.fill();dot(p,15,col);text(g,label,p[0],p[1]+5,'#fff','800 15px Assistant,Arial')}}
+function show180(){diagram180();frame180($('v180b'),L180.a);$('a180').value=Math.round(L180.a);
+  const s=side180(L180.a),v=$('out180');v.className=s>0?'good':s<0?'bad':'mid';
+  v.textContent=s>0?'✓ תקין: המצלמה באותו צד של הקו. דנה נשארת משמאל ויואב מימין, ומבטיהם נפגשים.':s<0?'✗ חציית קו: בחיתוך ממצלמה 1 למצלמה 2 הדמויות מתחלפות בצדדים, והצופה מתבלבל לאן כל אחד מסתכל.':'• על הקו: שוט ניטרלי. הדמויות זו מאחורי זו, ואפשר לעבור דרכו לצד השני.';
+  $('tag180').textContent=s>0?'דנה משמאל · יואב מימין':s<0?'יואב משמאל · דנה מימין':'שתי הדמויות על ציר אחד'}
+const stop180=()=>{cancelAnimationFrame(L180.raf);L180.raf=0};
+function open180(){$('dlg180').showModal();frame180($('v180a'),L180.ref);show180()}
+$('open180').onclick=open180;
+$('dlg180').onclose=()=>{stop180();draw()};
+window.addEventListener('r3d',()=>{if($('dlg180').open){frame180($('v180a'),L180.ref);show180()}});
+$('a180').oninput=e=>{stop180();L180.a=+e.target.value;show180()};
+document.querySelectorAll('[data-a180]').forEach(b=>b.onclick=()=>{stop180();L180.a=+b.dataset.a180;show180()});
+/* one continuous move across the line: the viewer sees the change happen */
+$('move180').onclick=()=>{stop180();const t0=performance.now();const step=now=>{const k=Math.min(1,(now-t0)/5000);L180.a=55-110*k;show180();L180.raf=k<1?requestAnimationFrame(step):0};L180.raf=requestAnimationFrame(step)};
+{const map=$('map180'),drag=e=>{const r=map.getBoundingClientRect();L180.a=Math.round(Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI);show180()};
+  map.onpointerdown=e=>{stop180();map.setPointerCapture(e.pointerId);drag(e)};map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId))drag(e)}}
+$('load180').onclick=()=>{change(()=>{const keep={shots:S.shots};S={title:'תרגיל: חוק 180°',len:10,aspect:'1.7778',tod:'day',items:[],walls:[],...keep};
+    for(const a of SCENE180.items.slice(0,2))S.items.push({...JSON.parse(JSON.stringify(a)),id:uid()});
+    for(const[deg,name]of[[135,'מצלמה A (תקין)'],[45,'מצלמה B (תקין)'],[-90,'מצלמה C (חוצה קו)']]){const c=cam180(deg);item('camera',+c.x.toFixed(2),+c.y.toFixed(2),Math.atan2(-c.y,-c.x),{focal:35,h:1.55,tilt:-3,name})}
+    sel=null});$('guide').value='line180';$('dlg180').close();setGuide();fit()};
+/* the line of action on the plan: between the first two actors, with the side of the first camera in green */
+function drawLine180(){if($('guide').value!=='line180')return;const ac=S.items.filter(i=>i.type==='actor'),c=cams()[0];if(ac.length<2){return}
+  const a=pose(ac[0]),b=pose(ac[1]),p=toS(a.x,a.y),q=toS(b.x,b.y),len=Math.hypot(q[0]-p[0],q[1]-p[1])||1,u=[(q[0]-p[0])/len,(q[1]-p[1])/len],n=[-u[1],u[0]],far=4000,m=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+  if(c){const k=toS(pose(c).x,pose(c).y),s=Math.sign((k[0]-m[0])*n[0]+(k[1]-m[1])*n[1])||1;
+    for(const[dir,col]of[[s,'#2fae5a1f'],[-s,'#d5453f1f']]){px.beginPath();px.moveTo(m[0]-u[0]*far,m[1]-u[1]*far);px.lineTo(m[0]+u[0]*far,m[1]+u[1]*far);px.lineTo(m[0]+u[0]*far+n[0]*far*dir,m[1]+u[1]*far+n[1]*far*dir);px.lineTo(m[0]-u[0]*far+n[0]*far*dir,m[1]-u[1]*far+n[1]*far*dir);px.fillStyle=col;px.fill()}}
+  px.setLineDash([10,6]);line(px,[m[0]-u[0]*far,m[1]-u[1]*far],[m[0]+u[0]*far,m[1]+u[1]*far],'#d5453f',2);px.setLineDash([]);text(px,'קו 180°',q[0]+u[0]*48,q[1]+u[1]*48-6,'#d5453f','700 13px Assistant,Arial')}
 /* ---- lessons: what each control does and what it changes in the picture ---- */
 const HELP={
+'#open180':['חוק 180 המעלות','פותח הסבר וסימולציה.','מלמד איך לשמור על כיוונים בעריכה.'],
 'שם':['שם הפריט','נותנים לשחקן, למצלמה או לאביזר שם ברור.','השם מופיע בתוכנית, ברשימת השוטים ובייצוא, כך שהצוות יודע על מה מדובר.'],
 'גובה (מ׳)':['גובה הפריט','קובעים את הגובה במטרים.','משפיע על קו העיניים, על ההסתרה בין פריטים ועל גודלם בפריים.'],
 'גובה מצלמה (מ׳)':['גובה מצלמה','מרימים או מורידים את המצלמה. גובה עיניים של אדם עומד הוא בערך 1.6 מ׳.','מצלמה נמוכה גורמת לדמות להיראות חזקה. מצלמה גבוהה מקטינה אותה.'],
@@ -738,7 +820,7 @@ const HELP={
 'מרכז מעל הרצפה (מ׳)':['מיקום בגובה','באיזה גובה תלוי המרכז.','היזהרו שמסגרת לא ״תצמח״ מראש הדמות.'],
 'שם הסצנה':['שם הסצנה','נותנים שם לסצנה.','מופיע בתוכנית המצולמת ובקבצי הייצוא.'],
 'אורך (ש׳)':['אורך הסצנה','כמה שניות נמשכת הסצנה.','קובע את משך התנועות והאנימטיק.'],
-'מדריך קומפוזיציה':['מדריך קומפוזיציה','קווי עזר על המוניטור: שלישים, יחס הזהב, אלכסונים או סימטריה.','עוזר להחליט איפה למקם את הדמות. הקווים לא מופיעים בפריים המצולם.'],
+'מדריך קומפוזיציה':['מדריך קומפוזיציה','קווי עזר על המוניטור: שלישים, יחס הזהב, אלכסונים או סימטריה, וגם חוק 180 המעלות.','עוזר להחליט איפה למקם את הדמות. הקווים לא מופיעים בפריים המצולם.'],
 'כוונת':['כוונת ומוניטור','כך נראה הפריים דרך המצלמה הנבחרת.','כל שינוי במצלמה, בשחקנים או בתאורה מופיע כאן מיד.'],
 'תוכנית רצפה':['תוכנית רצפה','מבט מלמעלה. גוררים פריטים, מצלמות וקירות.','המרחקים כאן קובעים את גודל השוט והפרספקטיבה.'],
 'רשימת שוטים':['רשימת שוטים וסטוריבורד','אוסף הפריימים שצילמתם, עם הערות.','זו תוכנית העבודה ליום הצילום.'],
