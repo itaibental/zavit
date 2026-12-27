@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>זווית · תכנון שוטים ופלורפלן</title>
 <style>
-:root{--bg:#e9ece8;--panel:#fbfcfa;--ink:#17201d;--mute:#5d6a65;--line:#cdd4cf;--tape:#f2b705;--teal:#0f6e64;--bad:#b3392b;--plan:#f4f6f2;--grid:#d8ded9}
+:root{--bg:#e9ece8;--panel:#fbfcfa;--ink:#17201d;--mute:#5d6a65;--line:#cdd4cf;--tape:#c4a7f5;--teal:#0f6e64;--bad:#b3392b;--plan:#f4f6f2;--grid:#d8ded9}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101614;--panel:#18211e;--ink:#e6ece9;--mute:#93a29c;--line:#2d3a35;--teal:#4cc2b2;--bad:#f08072;--plan:#131b19;--grid:#222e2a;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#101614;--panel:#18211e;--ink:#e6ece9;--mute:#93a29c;--line:#2d3a35;--teal:#4cc2b2;--bad:#f08072;--plan:#131b19;--grid:#222e2a;color-scheme:dark}
 *{box-sizing:border-box}
@@ -38,7 +38,7 @@ canvas{display:block;width:100%;border-radius:4px}
 .bat{width:24px;height:11px;border:1px solid #cfd3d6;border-radius:2px;padding:1px}.bat u{display:block;width:70%;height:100%;background:#6fdc7a}
 .mon-keys{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding-top:9px}
 .mon-keys button{font:700 10px ui-monospace,Consolas,monospace;letter-spacing:.1em;background:#26292c;color:#cfd3d6;border:1px solid #54595e;padding:3px 9px}
-.mon-keys button.on{background:#f2b705;color:#17201d;border-color:#f2b705}
+.mon-keys button.on{background:var(--tape);color:#17201d;border-color:var(--tape)}
 .mon-keys i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#777c81,#1c1e20 70%);margin-left:6px}
 #view{background:#000;aspect-ratio:2.39;touch-action:none;margin:0 auto;border-radius:0}
 .col{display:flex;flex-direction:column;gap:12px;min-width:0}
