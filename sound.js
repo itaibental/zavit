@@ -327,8 +327,7 @@ const dlg=el('dialog','',`<div class="bar"><h2 id="sndTitle">🎛 סימולטו
   <p class="credit">קולות: Allison Smith, June Wallack, Maxim Topal, Menardi/Flora (חבילות Asterisk). מוזיקה: Manolo Camp, Macroform. רישיונות <a href="sounds/CREDITS.txt" target="_blank" rel="noopener">CC BY-SA / CC BY</a>.</p>`);
 dlg.id='sndDlg';dlg.setAttribute('aria-labelledby','sndTitle');document.body.appendChild(dlg);
 const open=el('button','','🎛 סימולטור סאונד');open.id='openSound';open.type='button';
-const before=$('learn');before.parentNode.insertBefore(open,before);
-if(typeof HELP!=='undefined')HELP['#openSound']=['סימולטור סאונד','תרגול חיבור מיקסר, מיקרופונים, אוזניות ומחשב.','מלמד לבחור כבלים, לחבר בסדר נכון ולאזן ערוצים.'];
+window.openSoundSim=()=>open.onclick();
 
 open.onclick=()=>{preload();if(A)A.ctx.resume();if(document.body.classList.contains('learning'))$('learn').click();if(!S){S=fresh();dlg.showModal();build();say('התחילו בבחירת מיקרופון לכל ערוץ שתרצו, ואז בחרו כבל.')}else{dlg.showModal();render()}meters();fit()};
 dlg.addEventListener('close',()=>{if(A)A.ctx.suspend()});

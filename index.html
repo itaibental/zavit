@@ -68,8 +68,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 <header>
   <div><h1><span>זווית</span> תכנון שוטים ופלורפלן</h1><div class="credit">פותח על ידי איתי בן טל</div></div>
   <div class="sp"></div>
-  <button data-preset="studio">ראיון אולפן</button><button data-preset="filmset">סט קולנועי</button>
-  <select id="tpl" aria-label="תבניות"><option value="">תבנית…</option><option value="studio">ראיון אולפן</option><option value="filmset">סט קולנועי</option><option value="dialog">דיאלוג בחדר</option><option value="street">רחוב</option><option value="empty">דף ריק</option></select>
+  <select id="tpl" aria-label="בחירת נושא"><option value="">בחירת נושא</option><option value="studio">ראיון אולפן</option><option value="mixer">מיקסר סאונד</option><option value="filmset">סט קולנועי</option><optgroup label="תבניות נוספות"><option value="dialog">דיאלוג בחדר</option><option value="street">רחוב</option><option value="empty">דף ריק</option></optgroup></select>
   <button id="blank">לוח ריק…</button><button id="reset">איפוס</button>
   <button id="learn" aria-pressed="false">🎓 מצב לימוד</button>
   <button id="undo">בטל</button><button id="redo">החזר</button>
@@ -679,7 +678,7 @@ $('night').onclick=()=>{change(()=>S.tod=S.tod==='night'?'day':'night');if(S.tod
 $('title').onchange=e=>change(()=>S.title=e.target.value);
 $('len').onchange=e=>change(()=>{S.len=Math.max(1,Math.min(120,+e.target.value||10));t=Math.min(t,S.len);S.items.forEach(o=>o.kf=o.kf.filter(k=>k.t<=S.len))});
 function load(k){play(false);change(()=>{template(k);sel=null;t=0});fit()}
-$('tpl').onchange=e=>{const k=e.target.value;e.target.value='';if(k)load(k)};
+$('tpl').onchange=e=>{const k=e.target.value;e.target.value='';if(k==='mixer')window.openSoundSim?.();else if(k)load(k)};
 document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>load(b.dataset.preset));
 $('time').oninput=e=>{t=+e.target.value;draw()};
 $('time').onchange=refresh;
@@ -832,7 +831,7 @@ const HELP={
 '#planPng':['צילום תוכנית','מוריד תמונה של תוכנית הרצפה.','שימושי לצוות התאורה והמצלמה.'],
 '#blank':['לוח ריק','פותח סט חדש במידות ובצורה שתבחרו.','מחליף את הסצנה הנוכחית.'],
 '#reset':['איפוס','מחזיר את המתכנן למצב ההתחלתי.','מוחק את הסצנה והשוטים. אפשר לבטל.'],
-'#tpl':['תבניות','טוען סט מוכן לדוגמה.','מחליף את הסצנה הנוכחית.'],
+'#tpl':['בחירת נושא','ראיון אולפן וסט קולנועי טוענים סט מוכן. מיקסר סאונד פותח את סימולטור החיבורים.','בחירת סט מחליפה את הסצנה הנוכחית.'],
 '#undo':['בטל','מחזיר צעד אחד אחורה.','על השינוי האחרון.'],'#redo':['החזר','משחזר צעד שבוטל.','על השינוי האחרון שבוטל.'],
 '#save':['שמירת קובץ','שומר את הסצנה לקובץ.','כדי לגבות או להעביר למחשב אחר.'],'#open':['פתיחה','טוען קובץ סצנה שנשמר.','מחליף את הסצנה הנוכחית.'],
 '#play':['נגן','מריץ את הסצנה בזמן.','מציג תנועות שחקנים ומצלמה.'],'#time':['ציר זמן','בוחרים רגע בסצנה.','המיקומים והפעולות מוצגים לאותו רגע.'],
